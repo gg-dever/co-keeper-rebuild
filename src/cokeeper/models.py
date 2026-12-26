@@ -51,14 +51,16 @@ class MajorityClass(AccountModel):
 
 
 class RawVendorLookup(AccountModel):
-    """The payee's most common account, matching the payee field exactly (case-insensitive)."""
+    """The payee's most common account, matching the payee field exactly (case-insensitive).
+
+    Rows with no payee are grouped together, which gives them their own most common account.
+    """
 
     def _fit(self, df, codes):
         self.prior_ = np.bincount(codes) / len(codes)
         names = df[VENDOR].str.strip().str.lower()
         table = pd.crosstab(names.to_numpy(), codes, normalize="index")
         self.table_ = {name: row for name, row in zip(table.index, table.to_numpy(), strict=True)}
-        self.table_.pop("", None)
 
     def predict_proba(self, df):
         names = df[VENDOR].str.strip().str.lower()

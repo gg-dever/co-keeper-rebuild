@@ -101,7 +101,8 @@ curl -s localhost:8000/predict -H 'content-type: application/json' \
   -d '{"transactions": [{"vendor_name": "", "memo": "POS PURCHASE TARNOVA FUEL #112", "amount": -58.2}]}'
 ```
 
-`docker build -t cokeeper . && docker run -p 8000:8000 cokeeper` runs the same API. It has no
+`docker build -t cokeeper . && docker run -p 8000:8000 cokeeper` is meant to run the same API, but
+the image has not been built yet (Docker was not available during the rebuild). The API has no
 authentication, so it is for local use, not for real books.
 
 ## Why it was rebuilt

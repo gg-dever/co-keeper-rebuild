@@ -56,8 +56,7 @@ def test_accuracy_in_results_matches_an_independent_recount(ledger):
     years = ledger[DATE].dt.year
     train, test = ledger[years < 2025], ledger[years == 2025]
     payee = lambda d: d["vendor_name"].str.strip().str.lower()  # noqa: E731
-    named = train[payee(train) != ""]
-    modal = named.groupby(payee(named))[LABEL].agg(lambda s: s.value_counts().sort_index().idxmax())
+    modal = train.groupby(payee(train))[LABEL].agg(lambda s: s.value_counts().sort_index().idxmax())
     guess = payee(test).map(modal).fillna(train[LABEL].value_counts().index[0])
     published = fold["models"]["vendor_lookup"]["accuracy"]
     assert abs((guess == test[LABEL]).mean() - published) < 0.005
