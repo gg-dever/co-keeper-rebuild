@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "pretest": "npm run data",
     "test": "vitest run",
+    "check": "npm run build && node scripts/check.mjs",
     "images": "npm run build && node scripts/images.mjs"
   },
   "dependencies": {

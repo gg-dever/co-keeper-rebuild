@@ -473,3 +473,18 @@ the threshold is not better: 6.1 points lower, with an interval of -16.0 to +2.1
 | Private names | 1,648 names from the private ledger and old project files searched. 21 matched, all generic words or phrases |
 
 Still not verified: the Docker image has not been built, and the CI workflow has not run on a server.
+
+## A6. Explainer site
+
+`site/` presents these results and runs the final model in the browser. It adds no modelling and changes
+no result.
+
+- *Same model.* The browser version is a separate implementation, so it could drift. A test compares it
+  with this package on all 2025 rows and on hand-written awkward inputs: same normalized text, same top
+  three accounts, confidence within 1e-6. It also has to reproduce the published accuracy and tier counts.
+- *Same numbers.* Scores are derived from `results/*.json`, and the private-data totals from the tables in
+  this file, each time the site is built. The README's 60-second read is typed by hand, and a test
+  compares it with `results/results.json`. The images in `docs/` and the link preview are drawn from the
+  same data, but only when `npm run images` is run.
+- *Synthetic only.* The exported model, examples and test rows come from `data/synthetic_ledger.csv`.
+- *Not verified:* the Pages deployment has not run.

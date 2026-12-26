@@ -4,6 +4,26 @@
 > (March 2026), which I continued in a solo follow-on. This repo is new code with a new history. It
 > runs only on synthetic data, and its numbers are not the original's numbers.
 
+[![CI](https://github.com/gg-dever/co-keeper-rebuild/actions/workflows/ci.yml/badge.svg)](https://github.com/gg-dever/co-keeper-rebuild/actions/workflows/ci.yml)
+[![Site](https://github.com/gg-dever/co-keeper-rebuild/actions/workflows/pages.yml/badge.svg)](https://github.com/gg-dever/co-keeper-rebuild/actions/workflows/pages.yml)
+
+**[Read the illustrated explainer and try the model in your browser](https://gg-dever.github.io/co-keeper-rebuild/)**
+
+[![The explainer site's first screen, with the headline accuracy figures](docs/site.png)](https://gg-dever.github.io/co-keeper-rebuild/)
+
+## 60-second read
+
+- **What it does.** It suggests the ledger account for each business transaction, and marks the
+  suggestion green, yellow or red so a person knows what to check.
+- **How good it is.** Trained on earlier years and tested on 2025, it was right 80.3% of the time. A good
+  vendor lookup table gets 59.7%. Green suggestions covered 52.5% of rows and were right 96.3% of the time.
+- **The main lesson.** The same model scores 84.8% on a random split, the usual test. That number
+  flatters it, because next year brings new vendors and new accounts.
+- **The catch.** The data is synthetic, and simpler than real books. The model was also chosen after
+  its 2025 score was known. The one picked by the rule written in advance scores 79.5%.
+
+![Accuracy of each model on a random split and on 2025. Every model scores lower on 2025](docs/random-vs-year.png)
+
 Co-Keeper reads a business transaction (payee, bank memo, amount) and predicts which general-ledger
 account it belongs to. It also says how sure it is, so a bookkeeper knows which rows to check.
 
@@ -151,6 +171,16 @@ make test
 make train    # save the final model, trained through 2024
 make serve    # API on http://localhost:8000
 make demo     # Streamlit demo on 2025 rows, which the model has not seen
+```
+
+The explainer site is in [`site/`](site) (Vite, React, TypeScript) and needs Node 22. It runs the final
+model in the browser, from a file written by `make web-model`. A test checks that the Python and
+TypeScript versions agree on every 2025 row. Its figures come from `results/` and `AUDIT.md` at build time.
+
+```bash
+make site                   # export the model, then install, test and build
+cd site && npm run dev      # local preview
+cd site && npm run images   # redraw the images in docs/ and the link preview; needs Chrome
 ```
 
 ```bash
