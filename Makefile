@@ -1,0 +1,30 @@
+PY ?= .venv/bin/python
+
+.PHONY: setup data eval train test lint serve demo
+
+setup:
+	python3.12 -m venv .venv
+	$(PY) -m pip install -r requirements.lock
+	$(PY) -m pip install --no-deps -e .
+
+data:
+	$(PY) -m cokeeper.synth
+
+eval: data
+	$(PY) -m cokeeper.evaluate --readme README.md
+
+train:
+	$(PY) -m cokeeper.train
+
+test:
+	$(PY) -m pytest
+
+lint:
+	$(PY) -m ruff check .
+	$(PY) -m ruff format --check .
+
+serve:
+	$(PY) -m uvicorn cokeeper.api:app --port 8000
+
+demo:
+	$(PY) -m streamlit run app/demo.py
