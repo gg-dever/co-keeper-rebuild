@@ -219,12 +219,13 @@ class BoostedTrees(AccountModel):
         return self.booster_.predict_proba(np.hstack(blocks).astype(np.float32))
 
 
-# Chosen by the accuracy study (AUDIT.md, sections A1 and A2). A test checks that this is the
-# exact setting recorded in results/experiments.json.
+# Settings found by the accuracy study (AUDIT.md, sections A1 and A2). Tests check that both
+# recipes are the exact settings recorded in results/experiments.json.
 _RECENT = {"half_life": 2, "retire_days": 365, "extra": ("amount",), "extra_weight": 0.5}
-BLEND = spec(
+NB_COMBINED = spec(NaiveBayes, **_RECENT)
+BLEND = spec(  # what the pre-registered rule selects
     LookupHybrid,
-    base=spec(Ensemble, members=(spec(NaiveBayes, **_RECENT), spec(LogisticText, **_RECENT))),
+    base=spec(Ensemble, members=(NB_COMBINED, spec(LogisticText, **_RECENT))),
     min_rows=4,
     min_share=0.7,
     min_similarity=0.85,
@@ -240,4 +241,9 @@ MODELS: dict[str, Callable[[], AccountModel]] = {
     "xgboost_no_vendor": lambda: BoostedTrees(vendor_features=False),
     "xgboost": BoostedTrees,
     "blend": BLEND,
+    "naive_bayes_combined": NB_COMBINED,
 }
+
+# The model that is served and reported as the headline. The rule did NOT select it: it was adopted
+# after 2025 and private-data results were known (AUDIT.md, section A5).
+FINAL_MODEL = "naive_bayes_combined"

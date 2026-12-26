@@ -14,6 +14,7 @@ from cokeeper.combine import Ensemble, LookupHybrid
 from cokeeper.features import ExtraFeatures
 from cokeeper.models import (
     BLEND,
+    FINAL_MODEL,
     MODELS,
     BoostedTrees,
     EmbeddingNeighbours,
@@ -271,11 +272,66 @@ def test_exploration_never_scores_the_final_year(ledger, monkeypatch):
     assert all(len(row["years"]) == 3 for row in s.grid_rows)
 
 
+def test_scrambling_the_final_year_changes_no_choice(ledger, monkeypatch):
+    """Shuffle 2025's labels: the rule's choice, the final model's setting and every development
+    score must stay the same. Naive Bayes gets its full published grids, the slow models small ones.
+    """
+    recency, features, hybrid = study.recency_grid, study.feature_grid, study.hybrid_grid
+    monkeypatch.setattr(study, "BASES", {"Naive Bayes": study.NB, "Logistic regression": study.LR})
+    monkeypatch.setattr(study, "recency_grid", lambda b: recency(b)[:: 1 if b == study.NB else 5])
+    monkeypatch.setattr(study, "feature_grid", lambda b: features(b)[:: 1 if b == study.NB else 11])
+    monkeypatch.setattr(study, "hybrid_grid", lambda b: hybrid(b)[::18])
+
+    scrambled = ledger.copy()
+    final_year = scrambled[DATE].dt.year == 2025
+    shuffled = np.random.default_rng(0).permutation(scrambled.loc[final_year, LABEL])
+    scrambled.loc[final_year, LABEL] = shuffled
+
+    outcomes = []
+    for data in (ledger, scrambled):
+        s = study.Study(data, data["vendor_id"])
+        with study.reuse_fits():
+            finalists = s.explore(use_semantic=False)
+            selected = study.apply_rule(s)
+            cuts = [s.threshold(r) for r in (study.NB, finalists["Naive Bayes, combined"])]
+        final_score = s.hits(finalists["Naive Bayes, combined"], s.final).mean()
+        outcomes.append((finalists, selected, s.grid_rows, cuts, final_score))
+    real, fake = outcomes
+    assert real[:4] == fake[:4]
+    assert real[1] != study.CURRENT  # a rule that never fires would pass trivially
+    assert real[0]["Naive Bayes, combined"] == MODELS[FINAL_MODEL]
+    assert real[4] > 0.7 and fake[4] < 0.2  # the scramble did reach the final year
+
+
 def test_lowest_threshold_reaches_the_target_and_never_splits_ties():
     conf = np.array([0.9, 0.8, 0.8, 0.7])
     assert study.lowest_threshold(conf, np.array([True, True, False, False]), 0.95) == 0.9
     assert study.lowest_threshold(conf, np.array([True, True, True, False]), 0.95) == 0.8
     assert study.lowest_threshold(conf, np.zeros(4, bool), 0.95) is None
+    assert not study.at_least(conf, None).any()
+    assert list(study.at_least(conf, 0.8)) == [True, True, True, False]
+
+
+def test_auto_post_uses_calibrated_confidence_and_a_development_cut_off(ledger):
+    s = study.Study(ledger, ledger["vendor_id"])
+    recipe = MODELS[FINAL_MODEL]
+    report = s.auto_post(recipe)
+    conf, ok = zip(*(s.confidence(recipe, i) for i in s.dev), strict=True)
+    conf, ok = np.concatenate(conf), np.concatenate(ok)
+    assert ok[conf >= report["threshold"]].mean() >= 0.95
+    assert report["at_threshold_dev"]["share"] == (conf >= report["threshold"]).mean()
+
+    _, train, test = s.folds[s.final]
+    model = CalibratedModel(recipe).fit(train, train[LABEL])
+    proba = model.predict_proba(test[FEATURE_COLUMNS])
+    above = model.confidence(proba) >= report["threshold"]
+    result = report["at_threshold_final"]
+    assert result["share"] == above.mean()
+    assert result["share_ci95"][0] < result["share"] < result["share_ci95"][1]
+    assert result["accuracy_ci95"][0] < result["accuracy"] < result["accuracy_ci95"][1]
+
+    same = s.auto_post(study.CURRENT)["at_threshold_final"]
+    assert same["share_change"] == 0 and same["share_change_ci95"] == [0, 0]
 
 
 # --- published results -----------------------------------------------------------------------
@@ -286,9 +342,23 @@ def published():
     return json.loads(Path("results/experiments.json").read_text())
 
 
-def test_served_model_is_the_one_the_study_selected(published):
-    selected = json.loads(Path("results/results.json").read_text())["selected_model"]
-    assert str(MODELS[selected]) == published["selected"]["setting"]
+def test_named_models_are_the_ones_in_the_published_study(published):
+    results = json.loads(Path("results/results.json").read_text())
+    assert str(MODELS[results["rule_selected_model"]]) == published["selected"]["setting"]
+    assert str(MODELS[results["final_model"]]) == published["final"]["setting"]
+    assert results["final_model"] == FINAL_MODEL
+    combined = next(f for f in published["finalists"] if f["name"] == "Naive Bayes, combined")
+    assert combined["setting"] == published["final"]["setting"]
+
+
+def test_final_model_is_never_presented_as_the_rule_s_choice(published):
+    """The rule picked the blend. Publishing the final model without saying so would be false."""
+    results = json.loads(Path("results/results.json").read_text())
+    assert results["rule_selected_model"] == "blend" != results["final_model"]
+    assert published["final"]["post_hoc"]
+    readme = Path("README.md").read_text()
+    assert "post-hoc choice of model, not a pre-registered result" in readme
+    assert "did not select it" in Path("AUDIT.md").read_text()
 
 
 def test_study_tables_are_the_generated_ones(published):
@@ -297,13 +367,16 @@ def test_study_tables_are_the_generated_ones(published):
         assert Path(path).read_text().split(START)[1].split(END)[0].strip() == expected
 
 
-def test_published_scores_recompute(ledger, published):
-    """Recompute the selected model's scores directly, without the study's own scoring code."""
-    row = next(f for f in published["finalists"] if f["name"] == published["selected"]["name"])
+@pytest.mark.parametrize("choice", ["selected", "final"])
+def test_published_scores_recompute(choice, ledger, published):
+    """Recompute both headline models' scores without the study's own scoring code."""
+    setting = published[choice]["setting"]
+    recipe = next(r for r in (BLEND, MODELS[FINAL_MODEL]) if str(r) == setting)
+    row = next(f for f in published["finalists"] if f["setting"] == setting)
     years = ledger[DATE].dt.year
     for year, expected in zip(published["years"], row["accuracy"], strict=True):
         train, test = ledger[years < int(year)], ledger[years == int(year)]
-        guess = BLEND().fit(train, train[LABEL]).predict(test[FEATURE_COLUMNS])
+        guess = recipe().fit(train, train[LABEL]).predict(test[FEATURE_COLUMNS])
         assert (guess == test[LABEL]).mean() == pytest.approx(expected, abs=0.005)
 
 

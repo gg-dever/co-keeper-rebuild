@@ -1,4 +1,4 @@
-"""Train the selected model and save it for the API and the demo.
+"""Train the final model and save it for the API and the demo.
 
 By default it trains on everything before the last year, i.e. exactly the model behind the headline
 number, so the demo can show rows the model has not seen.
@@ -27,7 +27,7 @@ def train(data: Path, results: Path, train_through: int | None = None) -> dict:
     years = df[DATE].dt.year
     train_through = train_through or int(years.max()) - 1
     df = df[years <= train_through]
-    name = json.loads(results.read_text())["selected_model"]
+    name = json.loads(results.read_text())["final_model"]
     model = CalibratedModel(MODELS[name]).fit(df, df[LABEL])
     return {
         "model": model,

@@ -23,13 +23,33 @@ def _dev(results: dict) -> str:
     return f"{results['years'][0]}-{results['years'][-2]}"
 
 
+def _label(results: dict, name: str) -> str:
+    """The finalist's name, marked if it is the final model or the one the rule picked."""
+    marks = {results["selected"]["name"]: " (rule's choice)", results["final"]["name"]: " (final)"}
+    return name + marks.get(name, "")
+
+
 def _mark(results: dict, finalist: dict, cells: list[str]) -> list[str]:
-    chosen = finalist["name"] == results["selected"]["name"]
-    return [f"**{c}**" for c in cells] if chosen else cells
+    """`cells` starts with the finalist's name. The final model's row is bold."""
+    cells = [_label(results, finalist["name"]), *cells[1:]]
+    return [f"**{c}**" for c in cells] if finalist["name"] == results["final"]["name"] else cells
 
 
 def _by_name(results: dict, name: str) -> dict:
     return next(f for f in results["finalists"] if f["name"] == name)
+
+
+def _final_choice(results: dict) -> str:
+    if not results["final"]["post_hoc"]:
+        return " This is also the final model."
+    f, final = _by_name(results, results["final"]["name"]), _final(results)
+    return (
+        f"\n\n**The final model is {f['name']}**, `{f['setting']}` (level {f['level']}). The rule "
+        f"did not select it. It was adopted after {final} and private-data results were known, so "
+        f"its scores are not pre-registered results. It scores {pct(f['dev_mean'])} on "
+        f"{_dev(results)} and {pct(f['accuracy'][-1])} on {final}, "
+        f"{points(f['final_gain'], f['final_gain_ci95'])} points over Naive Bayes."
+    )
 
 
 def verdict(results: dict) -> str:
@@ -42,15 +62,17 @@ def verdict(results: dict) -> str:
     )
     if not results["changed"]:
         return lead + (
-            "**No setting met the selection rule, so Naive Bayes stays the selected model.**"
+            "**No setting met the selection rule, so it selects Naive Bayes.**"
+            + _final_choice(results)
         )
     return lead + (
         f"**The rule selects {chosen['name']}**, `{chosen['setting']}` (level {chosen['level']}): "
         f"{pct(chosen['dev_mean'])} against {pct(current['dev_mean'])} for Naive Bayes on "
         f"{_dev(results)}, a gain of {points(chosen['dev_gain'], chosen['dev_gain_ci95'])} points. "
-        f"On {final}, which played no part in the choice, it scores {pct(chosen['accuracy'][-1])} "
-        f"against {pct(current['accuracy'][-1])}: "
+        f"On {final}, which played no part in the rule's choice, it scores "
+        f"{pct(chosen['accuracy'][-1])} against {pct(current['accuracy'][-1])}: "
         f"{points(chosen['final_gain'], chosen['final_gain_ci95'])} points."
+        + _final_choice(results)
     )
 
 
@@ -85,17 +107,49 @@ def _pair(x: dict) -> str:
 def auto_post_table(results: dict) -> str:
     dev, final = _dev(results), _final(results)
     header = ["Finalist", f"Green {dev}", f"Green {final}", "95% threshold"]
-    header += [f"At threshold, {dev}", f"At threshold, {final}", f"95% CI of {final} accuracy"]
+    header += [f"At threshold, {dev}", f"At threshold, {final}"]
     rows = []
     for f in results["finalists"]:
         a = f["auto_post"]
-        ci = a["at_threshold_final_ci95"]
         cells = [f["name"], _pair(a["green_dev"]), _pair(a["green_final"])]
         cells += ["none" if a["threshold"] is None else f"{a['threshold']:.3f}"]
         cells += [_pair(a["at_threshold_dev"]), _pair(a["at_threshold_final"])]
-        cells += [f"{100 * ci[0]:.1f} to {100 * ci[1]:.1f}" if ci else "n/a"]
         rows.append(_mark(results, f, cells))
     return _table(header, rows)
+
+
+def _with_interval(value: float | None, interval: list[float] | None) -> str:
+    if interval is None:
+        return "n/a"
+    return f"{pct(value)} ({100 * interval[0]:.1f} to {100 * interval[1]:.1f})"
+
+
+def interval_table(results: dict) -> str:
+    """Final-year auto-post figures with intervals: baseline, rule's choice and final model."""
+    final = _final(results)
+    header = ["Model", "Accept rows that are", f"Share of {final} accepted (95% CI)"]
+    header += ["Accuracy of those (95% CI)", "Change in share from Naive Bayes, points (95% CI)"]
+    names = dict.fromkeys(("Naive Bayes", results["selected"]["name"], results["final"]["name"]))
+    rows = []
+    for name in names:
+        f = _by_name(results, name)
+        for rule, key in (
+            ("green", "green_final"),
+            ("above the 95% threshold", "at_threshold_final"),
+        ):
+            a = f["auto_post"][key]
+            cells = [name, rule, _with_interval(a["share"], a["share_ci95"])]
+            cells += [_with_interval(a["accuracy"], a["accuracy_ci95"])]
+            cells += [points(a["share_change"], a["share_change_ci95"])]
+            rows.append(_mark(results, f, cells))
+    return _table(header, rows)
+
+
+INTERVAL_NOTE = (
+    "Intervals resample whole vendors, as for accuracy, and treat each threshold as fixed. They "
+    "leave out the uncertainty in the threshold itself, which is large: see section A5 of "
+    "[`AUDIT.md`](%sAUDIT.md)."
+)
 
 
 def refit_table(results: dict) -> str:
@@ -123,13 +177,13 @@ def settings_table(results: dict) -> str:
     return _table([*header, f"{_dev(results)} gain, points (95% CI)"], rows)
 
 
-def summary(results: dict) -> str:
+def summary(results: dict, link: str = "") -> str:
     final = _final(results)
     return "\n\n".join(
         [
             verdict(results),
             "Each finalist is its family's best setting on the development years. The bold row is "
-            "the selected model.",
+            "the final model.",
             accuracy_table(results),
             "Accuracy on vendors seen and not seen in training, and macro-F1:",
             vendor_table(results),
@@ -137,12 +191,15 @@ def summary(results: dict) -> str:
             "confidence of at least 0.90. The 95% threshold is the lowest confidence at which the "
             f"pooled development rows were at least 95% accurate, applied unchanged to {final}.",
             auto_post_table(results),
+            f"The same {final} figures with intervals:",
+            interval_table(results),
+            INTERVAL_NOTE % link,
             "**Monthly refits.** A different question, never used to choose: what if the model "
             "were retrained each month on every earlier row, including corrected rows from the "
             "test year?",
             refit_table(results),
-            "**Simulator check.** Run after the choice and not used for it: how much of the gain "
-            "rests on the generator giving every vendor in an account similar prices?",
+            "**Simulator check.** Run after the rule's choice and not used for it: how much of the "
+            "gain rests on the generator giving every vendor in an account similar prices?",
             _simulator_table(results),
         ]
     )
@@ -160,7 +217,7 @@ def render(results: dict) -> str:
         "Generated by `python -m cokeeper.study`. Do not edit by hand. The rule and grids were "
         f"fixed first: see AUDIT.md, section A1. Data SHA-256: `{results['sha256']}`. "
         f"Embedding model: `{model}`.",
-        summary(results),
+        summary(results, "../"),
         "## Finalist settings",
         settings_table(results),
         "## Every setting tried",
@@ -171,25 +228,28 @@ def render(results: dict) -> str:
 
 
 def brief(results: dict) -> str:
-    """Before and after, for the README."""
+    """Baseline, the rule's choice and the final model, for the README."""
     dev, final = _dev(results), _final(results)
-    chosen = _by_name(results, results["selected"]["name"])
-    current = _by_name(results, "Naive Bayes")
-    pair = [("Naive Bayes (before)", current)]
-    if results["changed"]:
-        pair.append((f"{chosen['name']} (selected)", chosen))
+    roles = {
+        "Naive Bayes": "Naive Bayes (baseline)",
+        results["selected"]["name"]: f"{results['selected']['name']} (pre-registered choice)",
+        results["final"]["name"]: f"{results['final']['name']} (final, chosen afterwards)",
+    }
     header = ["Model", f"Mean {dev}", final, f"Known vendors, {final}", f"New vendors, {final}"]
-    header += [f"Green {final}", f"At the 95% threshold, {final}"]
     rows = []
-    for name, f in pair:
-        v, a = f["vendors"]["final"], f["auto_post"]
-        cells = [name, pct(f["dev_mean"]), pct(f["accuracy"][-1]), pct(v["known"]), pct(v["new"])]
-        rows.append([*cells, _pair(a["green_final"]), _pair(a["at_threshold_final"])])
+    for name, role in roles.items():
+        f = _by_name(results, name)
+        v = f["vendors"]["final"]
+        cells = [role, pct(f["dev_mean"]), pct(f["accuracy"][-1]), pct(v["known"]), pct(v["new"])]
+        rows.append([f"**{c}**" for c in cells] if name == results["final"]["name"] else cells)
     return "\n\n".join(
         [
             _table(header, rows),
-            "The last two columns are share of rows / accuracy of those rows. The 95% threshold "
-            f"was set on {dev}.",
+            "How many rows could be posted without review, and how accurate they were. The 95% "
+            f"threshold is the calibrated confidence that gave 95% accuracy on {dev}. {final} "
+            "played no part in setting it.",
+            interval_table(results),
+            INTERVAL_NOTE % "",
             "How much of the gain rests on the simulator's tidy prices:",
             _simulator_table(results),
         ]

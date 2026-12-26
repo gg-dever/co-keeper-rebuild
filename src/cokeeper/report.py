@@ -17,6 +17,7 @@ NAMES = {
     "xgboost_no_vendor": "XGBoost, no vendor history",
     "xgboost": "XGBoost + vendor history",
     "blend": "Lookup + NB/LR blend",
+    "naive_bayes_combined": "Naive Bayes, combined",
 }
 
 
@@ -33,22 +34,28 @@ def _mean(folds, model, metric):
     return float(np.mean([f["models"][model][metric] for f in folds]))
 
 
+def _label(results: dict, key: str) -> str:
+    """The model's name, marked if it is the final model or the one the rule picked."""
+    marks = {results["rule_selected_model"]: " (rule's choice)", results["final_model"]: " (final)"}
+    return NAMES[key] + marks.get(key, "")
+
+
 def accuracy_table(results: dict) -> str:
     s = results["splits"]
     years = [f["split"] for f in s["year"]]
     header = ["Model", *[f"Test {y}" for y in years], "Random split", "Held-out vendors"]
     rows = []
-    for key, name in NAMES.items():
-        cells = [name, *[pct(f["models"][key]["accuracy"]) for f in s["year"]]]
+    for key in NAMES:
+        cells = [_label(results, key), *[pct(f["models"][key]["accuracy"]) for f in s["year"]]]
         cells += [pct(_mean(s[k], key, "accuracy")) for k in ("random", "vendor")]
-        rows.append([f"**{c}**" for c in cells] if key == results["selected_model"] else cells)
+        rows.append([f"**{c}**" for c in cells] if key == results["final_model"] else cells)
     return _table(header, rows)
 
 
-def tier_table(results: dict) -> str:
+def tier_table(results: dict, key: str) -> str:
     rows = []
     for fold in results["splits"]["year"]:
-        c = fold["confidence"]
+        c = fold["confidence"][key]
         cells = [fold["split"]]
         for t in ("green", "yellow", "red"):
             cells.append(f"{pct(c['tiers'][t]['share'])} / {pct(c['tiers'][t]['accuracy'])}")
@@ -58,15 +65,26 @@ def tier_table(results: dict) -> str:
 
 
 def headline(results: dict) -> str:
-    f, key = results["final_year"], results["selected_model"]
+    key, rule = results["final_model"], results["rule_selected_model"]
+    year, f = results["final_year"]["year"], results["final_year"]["models"][key]
     last = results["splits"]["year"][-1]
     acc = {k: last["models"][k]["accuracy"] for k in NAMES}
     random = _mean(results["splits"]["random"], key, "accuracy")
     lo, hi = (100 * x for x in f["accuracy_ci95"])
     glo, ghi = (100 * x for x in f["gain_ci95"])
-    return (
-        f"**Headline: {pct(acc[key])} accuracy on {f['year']}** "
+    text = (
+        f"**Headline: {pct(acc[key])} accuracy on {year}** "
         f"(n={last['n_test']:,}, 95% CI {lo:.1f} to {hi:.1f}), training only on earlier years. "
+    )
+    if rule != key:
+        r = results["final_year"]["models"][rule]
+        rlo, rhi = (100 * x for x in r["accuracy_ci95"])
+        text += (
+            f"**This is a post-hoc choice of model, not a pre-registered result.** The rule "
+            f"written in advance picked a more complex model, the {NAMES[rule]}, which scores "
+            f"{pct(r['accuracy'])} (95% CI {rlo:.1f} to {rhi:.1f}). "
+        )
+    return text + (
         f"The matched vendor lookup gets {pct(acc['vendor_lookup_matched'])}, a difference of "
         f"{100 * f['gain_over_matched_lookup']:+.1f} points (95% CI {glo:+.1f} to {ghi:+.1f}). "
         f"An exact payee lookup gets {pct(acc['vendor_lookup'])} and always guessing the most "
@@ -77,46 +95,42 @@ def headline(results: dict) -> str:
 
 def summary(results: dict) -> str:
     f, d, t = results["final_year"], results["data"], results["thresholds"]
+    final = f["models"][results["final_model"]]
     return "\n\n".join(
         [
             headline(results),
             f"Accuracy on the synthetic ledger ({d['rows']:,} rows, {d['accounts']} accounts, "
             f"{d['vendors']:,} vendors). Random and held-out-vendor columns are means of "
-            f"{len(results['splits']['random'])} seeds. The bold row is the selected model.",
+            f"{len(results['splits']['random'])} seeds. The bold row is the final model.",
             accuracy_table(results),
-            "Confidence tiers for the selected model, as share of rows / accuracy of those rows. "
+            "Confidence tiers for the final model, as share of rows / accuracy of those rows. "
             f"Green means calibrated confidence of at least {t['green']:.2f}, yellow at least "
             f"{t['yellow']:.2f}.",
-            tier_table(results),
+            tier_table(results, results["final_model"]),
             f"In {f['year']}, {pct(f['known_vendor_share'])} of rows came from vendors seen in "
-            f"training: the model scored {pct(f['accuracy_known_vendors'])} on those and "
-            f"{pct(f['accuracy_new_vendors'])} on new vendors (matched lookup: "
+            f"training: the final model scored {pct(final['accuracy_known_vendors'])} on those and "
+            f"{pct(final['accuracy_new_vendors'])} on new vendors (matched lookup: "
             f"{pct(f['matched_lookup_known_vendors'])} and "
             f"{pct(f['matched_lookup_new_vendors'])}).",
         ]
     )
 
 
-def render(results: dict) -> str:
-    s = results["splits"]
-    fold_rows = []
-    for kind, folds in s.items():
+def fold_table(results: dict, key: str) -> str:
+    rows = []
+    for kind, folds in results["splits"].items():
         for f in folds:
-            m = f["models"][results["selected_model"]]
-            fold_rows.append(
-                [
-                    kind,
-                    f["split"],
-                    f"{f['n_train']:,}",
-                    f"{f['n_test']:,}",
-                    pct(f["new_account_share"]),
-                    pct(m["accuracy"]),
-                    pct(m["macro_f1"]),
-                ]
-            )
+            cells = [kind, f["split"], f"{f['n_train']:,}", f"{f['n_test']:,}"]
+            cells += [pct(f["new_account_share"]), pct(f["models"][key]["accuracy"])]
+            rows.append([*cells, pct(f["models"][key]["macro_f1"])])
+    return _table(["Split", "Fold", "Train", "Test", "New accounts", "Accuracy", "Macro-F1"], rows)
+
+
+def render(results: dict) -> str:
+    s, rule = results["splits"], results["rule_selected_model"]
     f1_rows = [
-        [name, *[pct(f["models"][key]["macro_f1"]) for f in s["year"]]]
-        for key, name in NAMES.items()
+        [_label(results, key), *[pct(f["models"][key]["macro_f1"]) for f in s["year"]]]
+        for key in NAMES
     ]
     parts = [
         "# Results",
@@ -126,13 +140,18 @@ def render(results: dict) -> str:
         "## Macro-F1 by test year",
         "Every account counts equally here, so weak small accounts show up.",
         _table(["Model", *[f"Test {f['split']}" for f in s["year"]]], f1_rows),
-        "## Every fold, selected model",
+        "## Every fold, final model",
         '"New accounts" is the share of test rows whose account did not exist in training. '
         "No model can get those right, and they are kept in the score.",
-        _table(
-            ["Split", "Fold", "Train", "Test", "New accounts", "Accuracy", "Macro-F1"], fold_rows
-        ),
+        fold_table(results, results["final_model"]),
     ]
+    if rule != results["final_model"]:
+        parts += [
+            f"## The rule's choice: {NAMES[rule]}",
+            "The model selected by the rule written in advance. Confidence tiers, then every fold.",
+            tier_table(results, rule),
+            fold_table(results, rule),
+        ]
     return "\n\n".join(parts) + "\n"
 
 

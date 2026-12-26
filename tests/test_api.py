@@ -5,8 +5,10 @@ from fastapi.testclient import TestClient
 from cokeeper.api import MAX_BATCH, create_app
 from cokeeper.calibrate import CalibratedModel
 from cokeeper.integrations import QuickBooksSource, XeroSource
-from cokeeper.models import MODELS
+from cokeeper.models import FINAL_MODEL, MODELS
 from cokeeper.schema import LABEL
+from cokeeper.synth import DEFAULT_PATH
+from cokeeper.train import RESULTS, train
 
 ROW = {"vendor_name": "Tarnova Fuel", "memo": "diesel", "amount": -58.2}
 
@@ -14,15 +16,22 @@ ROW = {"vendor_name": "Tarnova Fuel", "memo": "diesel", "amount": -58.2}
 @pytest.fixture(scope="module")
 def client(tmp_path_factory, small):
     path = tmp_path_factory.mktemp("model") / "model.joblib"
-    model = CalibratedModel(MODELS["naive_bayes"]).fit(small, small[LABEL])
-    joblib.dump({"model": model, "info": {"model": "naive_bayes"}}, path)
+    model = CalibratedModel(MODELS[FINAL_MODEL]).fit(small, small[LABEL])
+    joblib.dump({"model": model, "info": {"model": FINAL_MODEL}}, path)
     with TestClient(create_app(path)) as c:
         yield c
 
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "model": "naive_bayes"}
+    assert r.status_code == 200 and r.json() == {"status": "ok", "model": FINAL_MODEL}
+
+
+def test_train_saves_the_final_model_without_the_final_year():
+    bundle = train(DEFAULT_PATH, RESULTS)
+    assert bundle["info"]["model"] == FINAL_MODEL
+    assert bundle["info"]["trained_through"] == 2024
+    assert bundle["model"].factory == MODELS[FINAL_MODEL]
 
 
 def test_predict(client):

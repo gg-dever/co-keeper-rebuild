@@ -21,10 +21,11 @@ def differences(a, b, where: str = "") -> list[str]:
 
 
 def headline_numbers(results: dict) -> dict:
-    """Accuracy of every model on every fold, plus the choice of model and the data hash."""
+    """Accuracy of every model on every fold, plus the choices of model and the data hash."""
     return {
         "sha256": results["data"]["sha256"],
-        "selected_model": results["selected_model"],
+        "rule_selected_model": results["rule_selected_model"],
+        "final_model": results["final_model"],
         "accuracy": {
             kind: [{m: s["accuracy"] for m, s in fold["models"].items()} for fold in folds]
             for kind, folds in results["splits"].items()

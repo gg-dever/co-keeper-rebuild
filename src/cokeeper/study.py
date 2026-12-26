@@ -2,6 +2,9 @@
 
 The rule and the grids were written in AUDIT.md (section A1) before anything here was run. Choices
 use only the development years, i.e. every test year except the last.
+
+The model that is served is not the rule's choice. It was adopted afterwards, for the reasons in
+AUDIT.md (section A5). `selected` below always means the rule's choice and `final` the served model.
 """
 
 from __future__ import annotations
@@ -23,6 +26,8 @@ from .calibrate import GREEN, CalibratedModel
 from .combine import Ensemble, LookupHybrid, fitted, reuse_fits
 from .evaluate import cluster_bootstrap
 from .models import (
+    FINAL_MODEL,
+    MODELS,
     BoostedTrees,
     EmbeddingNeighbours,
     LogisticEmbedding,
@@ -141,6 +146,11 @@ def lowest_threshold(confidence: np.ndarray, correct: np.ndarray, target: float)
     return float(conf[good[-1]]) if len(good) else None
 
 
+def at_least(confidence: np.ndarray, cut: float | None) -> np.ndarray:
+    """Rows at or above the cut-off. None means no cut-off reached the target, so no rows."""
+    return np.zeros(len(confidence), bool) if cut is None else confidence >= cut
+
+
 def share_and_accuracy(mask: np.ndarray, correct: np.ndarray) -> dict:
     accuracy = float(correct[mask].mean()) if mask.any() else None
     return {"share": float(mask.mean()), "accuracy": accuracy}
@@ -156,6 +166,7 @@ class Study:
         self.dev = range(len(self.folds) - 1)
         self.final = len(self.folds) - 1
         self._predicted: dict = {}
+        self._confidence: dict = {}
         self.grid_rows: list[dict] = []
         self.candidates: list[dict] = []
 
@@ -244,32 +255,53 @@ class Study:
         return finalists
 
     def confidence(self, recipe: Spec, i: int) -> tuple[np.ndarray, np.ndarray]:
-        _, train, test = self.folds[i]
-        model = CalibratedModel(recipe).fit(train, train[LABEL])
-        proba = model.predict_proba(test[model.model_.columns])
-        correct = model.classes_[proba.argmax(axis=1)] == test[LABEL].to_numpy()
-        return model.confidence(proba), correct
+        """Calibrated confidence of each test row, and whether its prediction was right."""
+        if (recipe, i) not in self._confidence:
+            _, train, test = self.folds[i]
+            model = CalibratedModel(recipe).fit(train, train[LABEL])
+            proba = model.predict_proba(test[model.model_.columns])
+            correct = model.classes_[proba.argmax(axis=1)] == test[LABEL].to_numpy()
+            self._confidence[recipe, i] = model.confidence(proba), correct
+        return self._confidence[recipe, i]
+
+    def threshold(self, recipe: Spec) -> float | None:
+        """The 95% cut-off on calibrated confidence. Development years only."""
+        scored = [self.confidence(recipe, i) for i in self.dev]
+        conf, ok = (np.concatenate(x) for x in zip(*scored, strict=True))
+        return lowest_threshold(conf, ok, TARGET_PRECISION)
+
+    def final_coverage(self, recipe: Spec, cut: float | None, baseline: np.ndarray) -> dict:
+        """Final-year rows at or above a fixed cut-off, with vendor-clustered intervals.
+
+        `baseline` marks the rows the current model accepts at its own cut-off.
+        """
+        conf, ok = self.confidence(recipe, self.final)
+        above = at_least(conf, cut)
+        groups = self.test_groups(self.final)
+        change = above.astype(float) - baseline
+        accuracy_ci = None
+        if above.any():
+            accuracy_ci = cluster_bootstrap(ok[above].astype(float), groups[above])
+        return {
+            **share_and_accuracy(above, ok),
+            "share_ci95": cluster_bootstrap(above.astype(float), groups),
+            "accuracy_ci95": accuracy_ci,
+            "share_change": float(change.mean()),
+            "share_change_ci95": cluster_bootstrap(change, groups),
+        }
 
     def auto_post(self, recipe: Spec) -> dict:
+        cut = self.threshold(recipe)
         scored = [self.confidence(recipe, i) for i in self.dev]
         dev_conf, dev_ok = (np.concatenate(x) for x in zip(*scored, strict=True))
-        cut = lowest_threshold(dev_conf, dev_ok, TARGET_PRECISION)
-        conf, ok = self.confidence(recipe, self.final)
-        above = conf >= cut if cut is not None else np.zeros(len(conf), bool)
-        interval = None
-        if above.any():
-            interval = cluster_bootstrap(
-                ok[above].astype(float), self.test_groups(self.final)[above]
-            )
+        current, _ = self.confidence(CURRENT, self.final)
+        current_cut = self.threshold(CURRENT)
         return {
             "green_dev": share_and_accuracy(dev_conf >= GREEN, dev_ok),
-            "green_final": share_and_accuracy(conf >= GREEN, ok),
+            "green_final": self.final_coverage(recipe, GREEN, current >= GREEN),
             "threshold": cut,
-            "at_threshold_dev": share_and_accuracy(
-                dev_conf >= cut if cut is not None else np.zeros(len(dev_conf), bool), dev_ok
-            ),
-            "at_threshold_final": share_and_accuracy(above, ok),
-            "at_threshold_final_ci95": interval,
+            "at_threshold_dev": share_and_accuracy(at_least(dev_conf, cut), dev_ok),
+            "at_threshold_final": self.final_coverage(recipe, cut, at_least(current, current_cut)),
         }
 
     def report_on(self, name: str, recipe: Spec) -> dict:
@@ -333,7 +365,7 @@ def without_extras(recipe: Spec) -> Spec:
     return recipe.but(**changes)
 
 
-def simulator_check(df: pd.DataFrame, groups: pd.Series, selected: Spec) -> list[dict]:
+def simulator_check(df: pd.DataFrame, groups: pd.Series, models: dict[str, Spec]) -> list[dict]:
     """How much of the gain rests on the generator's tidy amounts? Run after the choice is made.
 
     The generator gives every vendor in an account nearly the same price level. Here each vendor's
@@ -343,12 +375,13 @@ def simulator_check(df: pd.DataFrame, groups: pd.Series, selected: Spec) -> list
     names, code = np.unique(groups.to_numpy(), return_inverse=True)
     factor = np.exp(np.random.default_rng(0).normal(0, 1, len(names)))[code]
     spread = df.assign(**{AMOUNT: df[AMOUNT] * factor})
-    cases = [
-        ("Naive Bayes", df, CURRENT),
-        ("Selected", df, selected),
-        ("Selected, prices spread out by vendor", spread, selected),
-        ("Selected, amount not used", df, without_extras(selected)),
-    ]
+    cases = [("Naive Bayes", df, CURRENT)]
+    for name, recipe in models.items():
+        cases += [
+            (name, df, recipe),
+            (f"{name}, prices spread out by vendor", spread, recipe),
+            (f"{name}, amount not used", df, without_extras(recipe)),
+        ]
     rows = []
     for name, data, recipe in cases:
         with reuse_fits():
@@ -365,6 +398,13 @@ def simulator_check(df: pd.DataFrame, groups: pd.Series, selected: Spec) -> list
     return rows
 
 
+def apply_rule(study: Study) -> Spec:
+    """The rule's choice, made before any final-year score of a new option exists."""
+    chosen = choose(study.candidates, lambda c: study.dev_interval(c["recipe"]))
+    assert all(i != study.final for _, i in study._predicted)  # noqa: S101
+    return chosen["recipe"] if chosen else CURRENT
+
+
 def run(df: pd.DataFrame, groups: pd.Series, use_semantic: bool, grids_only: bool = False) -> dict:
     study = Study(df, groups)
     with reuse_fits(), threadpool_limits(1, user_api="blas"):  # one thread: same bytes every run
@@ -376,25 +416,26 @@ def run(df: pd.DataFrame, groups: pd.Series, use_semantic: bool, grids_only: boo
         }
         if grids_only:
             return out
-        # The choice is made here, before any final-year score of a new option exists.
-        chosen = choose(study.candidates, lambda c: study.dev_interval(c["recipe"]))
+        selected = apply_rule(study)
+        final = MODELS[FINAL_MODEL]  # fixed in code, not computed here: see AUDIT.md, section A5
         leader = max(study.candidates, key=lambda c: c["mean"])
-        selected = chosen["recipe"] if chosen else CURRENT
-        assert all(i != study.final for _, i in study._predicted)  # noqa: S101
         named = {recipe: name for name, recipe in reversed(finalists.items())}
-        if selected not in named:
-            finalists["Selected"] = selected
-            named[selected] = "Selected"
+        for name, recipe in (("Rule's choice", selected), ("Final model", final)):
+            if recipe not in named:
+                finalists[name] = recipe
+                named[recipe] = name
         out["leader"] = {k: leader[k] for k in ("family", "setting", "level", "mean")}
         out["leader"]["ci95"] = study.dev_interval(leader["recipe"])
         out["selected"] = {"name": named[selected], "setting": str(selected)}
+        out["final"] = {"name": named[final], "setting": str(final), "post_hoc": final != selected}
         out["changed"] = selected != CURRENT
         out["finalists"] = [study.report_on(n, r) for n, r in finalists.items()]
         out["monthly_refits"] = {
-            named[r]: study.monthly_refits(r) for r in dict.fromkeys((CURRENT, selected))
+            named[r]: study.monthly_refits(r) for r in dict.fromkeys((CURRENT, selected, final))
         }
     with threadpool_limits(1, user_api="blas"):
-        out["simulator_check"] = simulator_check(df, groups, selected)
+        models = {"Rule's choice": selected, "Final model": final}
+        out["simulator_check"] = simulator_check(df, groups, models)
     return out
 
 
@@ -425,7 +466,8 @@ def main() -> None:
             update(args.audit, summary(results))
         if args.readme:
             update(args.readme, brief(results))
-        print(f"selected: {results['selected']['setting']}")
+        print(f"rule: {results['selected']['setting']}")
+        print(f"final: {results['final']['setting']}")
 
 
 if __name__ == "__main__":

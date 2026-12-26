@@ -2,9 +2,12 @@
 
 Protocol, fixed before any score was seen:
 * Year-based splits are the headline. The last year is the final test.
-* The model we ship is the learned model with the best mean accuracy on the earlier test years.
-  The final year plays no part in that choice.
+* The rule picks the learned model with the best mean accuracy on the earlier test years. The final
+  year plays no part in that choice.
 * Accounts that did not exist in training stay in the test set and count as errors.
+
+The model we ship is FINAL_MODEL, which is not the rule's choice. It was adopted afterwards for the
+reasons in AUDIT.md, section A5. Both are reported.
 """
 
 from __future__ import annotations
@@ -19,13 +22,20 @@ import pandas as pd
 from sklearn.metrics import f1_score
 
 from .calibrate import GREEN, TIERS, YELLOW, CalibratedModel, tier_of
-from .models import MODELS
+from .models import FINAL_MODEL, MODELS
 from .report import render, update_readme
 from .schema import FEATURE_COLUMNS, LABEL, VENDOR_ID
 from .splits import Split, by_random, by_vendor, by_year
 from .synth import DEFAULT_PATH, load_ledger
 
-LEARNED = ("naive_bayes", "logistic_regression", "xgboost_no_vendor", "xgboost", "blend")
+LEARNED = (
+    "naive_bayes",
+    "logistic_regression",
+    "xgboost_no_vendor",
+    "xgboost",
+    "blend",
+    "naive_bayes_combined",
+)
 STRONG_BASELINE = "vendor_lookup_matched"
 
 
@@ -98,7 +108,7 @@ def score_confidence(split: Split, factory) -> dict:
 
 
 def select_model(year_folds: list[dict]) -> str:
-    """Best learned model on every year except the last."""
+    """The rule: best learned model on every year except the last."""
     development = year_folds[:-1]
     return max(
         LEARNED,
@@ -121,28 +131,36 @@ def run(df: pd.DataFrame, groups: pd.Series, seeds: int = 5) -> dict:
             results["splits"][kind].append(fold)
             print(kind, split[0], {m: round(s["accuracy"], 3) for m, s in fold["models"].items()})
 
-    selected = select_model(results["splits"]["year"])
+    rule_choice = select_model(results["splits"]["year"])
+    reported = tuple(dict.fromkeys((FINAL_MODEL, rule_choice)))
+    results["rule_selected_model"] = rule_choice
+    results["final_model"] = FINAL_MODEL
     for kind, folds in splits.items():
         for split, fold in zip(folds, results["splits"][kind], strict=True):
-            fold["confidence"] = score_confidence(split, MODELS[selected])
+            fold["confidence"] = {m: score_confidence(split, MODELS[m]) for m in reported}
 
     name, train, test = splits["year"][-1]
     final = hits["year", name]
     test_groups = groups.loc[test.index].to_numpy()
     seen = np.isin(test_groups, groups.loc[train.index].unique())
-    gain = final[selected].astype(float) - final[STRONG_BASELINE]
-    results["selected_model"] = selected
+    baseline = final[STRONG_BASELINE]
     results["final_year"] = {
         "year": name,
-        "accuracy_ci95": cluster_bootstrap(final[selected].astype(float), test_groups),
-        "gain_over_matched_lookup": float(gain.mean()),
-        "gain_ci95": cluster_bootstrap(gain, test_groups),
         "known_vendor_share": float(seen.mean()),
-        "accuracy_known_vendors": float(final[selected][seen].mean()),
-        "accuracy_new_vendors": float(final[selected][~seen].mean()),
-        "matched_lookup_known_vendors": float(final[STRONG_BASELINE][seen].mean()),
-        "matched_lookup_new_vendors": float(final[STRONG_BASELINE][~seen].mean()),
+        "matched_lookup_known_vendors": float(baseline[seen].mean()),
+        "matched_lookup_new_vendors": float(baseline[~seen].mean()),
+        "models": {},
     }
+    for m in reported:
+        gain = final[m].astype(float) - baseline
+        results["final_year"]["models"][m] = {
+            "accuracy": float(final[m].mean()),
+            "accuracy_ci95": cluster_bootstrap(final[m].astype(float), test_groups),
+            "gain_over_matched_lookup": float(gain.mean()),
+            "gain_ci95": cluster_bootstrap(gain, test_groups),
+            "accuracy_known_vendors": float(final[m][seen].mean()),
+            "accuracy_new_vendors": float(final[m][~seen].mean()),
+        }
     results["thresholds"] = {"green": GREEN, "yellow": YELLOW}
     return results
 
@@ -168,7 +186,7 @@ def main() -> None:
     (args.out / "results.md").write_text(render(results))
     if args.readme:
         update_readme(args.readme, results)
-    print(f"selected: {results['selected_model']} -> {args.out}/results.md")
+    print(f"rule: {results['rule_selected_model']}, final: {results['final_model']}")
 
 
 if __name__ == "__main__":
