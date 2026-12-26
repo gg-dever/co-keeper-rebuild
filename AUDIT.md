@@ -460,3 +460,16 @@ the threshold is not better: 6.1 points lower, with an interval of -16.0 to +2.1
   2025, because they had.
 
 **Next clean test.** 2026, once the year is complete, with the model and thresholds fixed beforehand.
+
+**Checks after this change** (section 5 describes the earlier pass)
+
+| Check | Result |
+|---|---|
+| `ruff`, full test suite | Passed, 119 tests, embedding tests included |
+| `make eval`, run again after committing | Identical files: results, README, AUDIT and data (same machine) |
+| Scores published before this change | Unchanged: every model and split, all 184 settings, every finalist and the rule's choice |
+| API and demo | Started, and both served the final model |
+| Hygiene, working tree and every commit | No local paths, private ledger names, credentials or personal email addresses in files or messages. Commit author fields were not part of this check |
+| Private names | 1,648 names from the private ledger and old project files searched. 21 matched, all generic words or phrases |
+
+Still not verified: the Docker image has not been built, and the CI workflow has not run on a server.
