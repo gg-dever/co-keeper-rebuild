@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: setup data semantic eval study train test lint serve demo
+.PHONY: setup data semantic eval study train test lint serve demo web-model site
 
 setup:
 	python3.12 -m venv .venv
@@ -37,3 +37,10 @@ serve:
 
 demo:
 	$(PY) -m streamlit run app/demo.py
+
+# the final model and examples for the explainer site; commit what it writes
+web-model:
+	$(PY) -m cokeeper.export_web
+
+site: web-model
+	cd site && npm ci && npm test && npm run build

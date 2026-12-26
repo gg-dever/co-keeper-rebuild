@@ -1,0 +1,540 @@
+{
+ "examples": [
+  {
+   "id": "T007212",
+   "date": "2025-11-08",
+   "vendor_name": "",
+   "memo": "POS PURCHASE UBBANDRY & LUNDANDRY #7155 EASTMERE MT",
+   "amount": -20.97,
+   "actual": "6051 Reservation System Costs"
+  },
+  {
+   "id": "T007268",
+   "date": "2025-11-24",
+   "vendor_name": "Velmathe & Ulmiden",
+   "memo": "CHECKCARD 8280 VELMATHE & ULMIDE #3351",
+   "amount": -101.65,
+   "actual": "6051 Reservation System Costs"
+  },
+  {
+   "id": "T005563",
+   "date": "2025-01-15",
+   "vendor_name": "",
+   "memo": "RECURRING TREMAMOOR ADVENTURES VARDON FALLS WA",
+   "amount": -268.44,
+   "actual": "5020 Freelance Guide Pay"
+  },
+  {
+   "id": "T006895",
+   "date": "2025-09-06",
+   "vendor_name": "DROSTATTEN CLOUD",
+   "memo": "TST* DROSTATTEN",
+   "amount": -101.1,
+   "actual": "6052 Back Office Software"
+  },
+  {
+   "id": "T005632",
+   "date": "2025-02-09",
+   "vendor_name": "Zellekka Fuel",
+   "memo": "fill up",
+   "amount": -86.24,
+   "actual": "6110 Van Fuel"
+  },
+  {
+   "id": "T006351",
+   "date": "2025-06-23",
+   "vendor_name": "Pellona Youth Club",
+   "memo": "skills clinic",
+   "amount": 280.97,
+   "actual": "4040 Paddle Class Fees"
+  },
+  {
+   "id": "T005900",
+   "date": "2025-04-19",
+   "vendor_name": "Pellospe & Jaskingle",
+   "memo": "RECURRING PELLOSPE & JASKINGLE #4100",
+   "amount": 531.61,
+   "actual": "4030 Shop Counter Takings"
+  },
+  {
+   "id": "T006002",
+   "date": "2025-05-07",
+   "vendor_name": "Ruskivar Service Station",
+   "memo": "RUSKIVAR SERVICE STATION GRISWOLD BAY MT",
+   "amount": -39.71,
+   "actual": "6110 Van Fuel"
+  },
+  {
+   "id": "T007340",
+   "date": "2025-12-21",
+   "vendor_name": "Pellona Cafe",
+   "memo": "RECURRING PELLONA CAFE GRISWOLD BAY WA",
+   "amount": -58.14,
+   "actual": "6720 Crew Meals"
+  },
+  {
+   "id": "T006577",
+   "date": "2025-07-21",
+   "vendor_name": "Thavova & Plimulter",
+   "memo": "SQ *THAVOVA & PLI #742 VARDON FALLS WA",
+   "amount": -12.53,
+   "actual": "6130 Parking and Road Tolls"
+  },
+  {
+   "id": "T005811",
+   "date": "2025-04-04",
+   "vendor_name": "Blevagor Terminal",
+   "memo": "ACH DEBIT BLEVAGOR TERM QUILLHAVEN MT",
+   "amount": 82.11,
+   "actual": "4030 Shop Counter Takings"
+  },
+  {
+   "id": "T006543",
+   "date": "2025-07-16",
+   "vendor_name": "",
+   "memo": "CHECKCARD 1162 GRISOVA ORRSBY OR",
+   "amount": 181.92,
+   "actual": "4020 Gear Rental Revenue"
+  },
+  {
+   "id": "T006128",
+   "date": "2025-05-26",
+   "vendor_name": "Noldibby & Ulmewick",
+   "memo": "TST* NOLDIBBY & ULMEWICK",
+   "amount": -81.89,
+   "actual": "6320 Print and Fairs"
+  },
+  {
+   "id": "T006838",
+   "date": "2025-08-28",
+   "vendor_name": "",
+   "memo": "TST* DROSTIDEN #6470",
+   "amount": 323.31,
+   "actual": "4020 Gear Rental Revenue"
+  },
+  {
+   "id": "T006882",
+   "date": "2025-09-04",
+   "vendor_name": "Blevillo",
+   "memo": "POS PURCHASE BLEVILLO",
+   "amount": 319.06,
+   "actual": "4010 Guided Trip Revenue"
+  },
+  {
+   "id": "T006680",
+   "date": "2025-08-05",
+   "vendor_name": "Krennewick & Vintulter #260",
+   "memo": "TST* KRENNEWICK & VINTULTER",
+   "amount": -25.26,
+   "actual": "6610 Shop Consumables"
+  },
+  {
+   "id": "T006012",
+   "date": "2025-05-08",
+   "vendor_name": "VARDORUND LAUNDRY",
+   "memo": "invoice",
+   "amount": -72.07,
+   "actual": "6620 Cleaning and Laundry"
+  },
+  {
+   "id": "T005634",
+   "date": "2025-02-10",
+   "vendor_name": "Grisumber",
+   "memo": "SQ *GRISUMBER #4724 VARDON FALLS OR",
+   "amount": -119.08,
+   "actual": "6040 Broadband and Mobiles"
+  },
+  {
+   "id": "T005876",
+   "date": "2025-04-14",
+   "vendor_name": "",
+   "memo": "SQ *JASKIVAR TARNFORD OR",
+   "amount": -72.13,
+   "actual": "6720 Crew Meals"
+  },
+  {
+   "id": "T006024",
+   "date": "2025-05-10",
+   "vendor_name": "",
+   "memo": "CHECKCARD 2623 THAVIFANE & #6005",
+   "amount": -18.3,
+   "actual": "6740 Fares and Rides"
+  },
+  {
+   "id": "T006399",
+   "date": "2025-06-28",
+   "vendor_name": "Amblathe Guiding",
+   "memo": "see receipt",
+   "amount": -119.03,
+   "actual": "5020 Freelance Guide Pay"
+  },
+  {
+   "id": "T007211",
+   "date": "2025-11-08",
+   "vendor_name": "Tremosti Bakery",
+   "memo": "inv 5559",
+   "amount": -39.21,
+   "actual": "5040 Trip Provisions"
+  },
+  {
+   "id": "T006999",
+   "date": "2025-09-22",
+   "vendor_name": "Orresque & Gwenusk",
+   "memo": "TST* ORRESQUE & GWENUSK",
+   "amount": -136.09,
+   "actual": "6730 Overnight Stays"
+  },
+  {
+   "id": "T005847",
+   "date": "2025-04-09",
+   "vendor_name": "Jaskivar",
+   "memo": "CHECKCARD 2217 JASKIVAR VARDON FALLS OR",
+   "amount": -25.95,
+   "actual": "6720 Crew Meals"
+  }
+ ],
+ "walkthrough": {
+  "row": {
+   "id": "T007347",
+   "date": "2025-12-24",
+   "vendor_name": "",
+   "memo": "RECURRING VELMATHE & ULMIDEN TARNFORD ID",
+   "amount": -53.02,
+   "actual": "6051 Reservation System Costs"
+  },
+  "match": {
+   "key": "velmathe ulmiden tarnford",
+   "matched": "velmathe ulmiden",
+   "similarity": 0.8413,
+   "minimum": 0.6,
+   "lookup_answer": "6051 Reservation System Costs"
+  },
+  "history": [
+   {
+    "year": 2021,
+    "account": "6040 Broadband and Mobiles",
+    "rows": 1
+   },
+   {
+    "year": 2021,
+    "account": "6050 Software (All Tools)",
+    "rows": 9
+   },
+   {
+    "year": 2022,
+    "account": "6050 Software (All Tools)",
+    "rows": 11
+   },
+   {
+    "year": 2023,
+    "account": "6051 Reservation System Costs",
+    "rows": 11
+   },
+   {
+    "year": 2024,
+    "account": "6051 Reservation System Costs",
+    "rows": 10
+   }
+  ],
+  "recency": [
+   {
+    "age": 3,
+    "year": 2021,
+    "weight": 0.3535533905932738
+   },
+   {
+    "age": 2,
+    "year": 2022,
+    "weight": 0.5
+   },
+   {
+    "age": 1,
+    "year": 2023,
+    "weight": 0.7071067811865476
+   },
+   {
+    "age": 0,
+    "year": 2024,
+    "weight": 1.0
+   }
+  ]
+ },
+ "curve": [
+  {
+   "threshold": 0.0,
+   "share": 1.0,
+   "accuracy": 0.8030718595721339,
+   "rows": 1823
+  },
+  {
+   "threshold": 0.05,
+   "share": 1.0,
+   "accuracy": 0.8030718595721339,
+   "rows": 1823
+  },
+  {
+   "threshold": 0.1,
+   "share": 1.0,
+   "accuracy": 0.8030718595721339,
+   "rows": 1823
+  },
+  {
+   "threshold": 0.15,
+   "share": 1.0,
+   "accuracy": 0.8030718595721339,
+   "rows": 1823
+  },
+  {
+   "threshold": 0.2,
+   "share": 1.0,
+   "accuracy": 0.8030718595721339,
+   "rows": 1823
+  },
+  {
+   "threshold": 0.25,
+   "share": 0.9879319802523313,
+   "accuracy": 0.8128817323709051,
+   "rows": 1801
+  },
+  {
+   "threshold": 0.3,
+   "share": 0.9670872188699945,
+   "accuracy": 0.8287010777084515,
+   "rows": 1763
+  },
+  {
+   "threshold": 0.35,
+   "share": 0.945693911135491,
+   "accuracy": 0.8445475638051044,
+   "rows": 1724
+  },
+  {
+   "threshold": 0.4,
+   "share": 0.9040043883708173,
+   "accuracy": 0.8743932038834952,
+   "rows": 1648
+  },
+  {
+   "threshold": 0.45,
+   "share": 0.8667032364234778,
+   "accuracy": 0.890506329113924,
+   "rows": 1580
+  },
+  {
+   "threshold": 0.5,
+   "share": 0.8206253428414702,
+   "accuracy": 0.9090909090909091,
+   "rows": 1496
+  },
+  {
+   "threshold": 0.55,
+   "share": 0.7789358200767965,
+   "accuracy": 0.9211267605633803,
+   "rows": 1420
+  },
+  {
+   "threshold": 0.6,
+   "share": 0.7465715852989577,
+   "accuracy": 0.9346069066862601,
+   "rows": 1361
+  },
+  {
+   "threshold": 0.65,
+   "share": 0.7081733406472847,
+   "accuracy": 0.941130906274206,
+   "rows": 1291
+  },
+  {
+   "threshold": 0.7,
+   "share": 0.6752605595172793,
+   "accuracy": 0.9480097481722177,
+   "rows": 1231
+  },
+  {
+   "threshold": 0.75,
+   "share": 0.6450905101481075,
+   "accuracy": 0.9549319727891157,
+   "rows": 1176
+  },
+  {
+   "threshold": 0.8,
+   "share": 0.6083379045529347,
+   "accuracy": 0.9612263300270514,
+   "rows": 1109
+  },
+  {
+   "threshold": 0.85,
+   "share": 0.5699396599012616,
+   "accuracy": 0.9634263715110684,
+   "rows": 1039
+  },
+  {
+   "threshold": 0.9,
+   "share": 0.5249588590235875,
+   "accuracy": 0.9634273772204807,
+   "rows": 957
+  },
+  {
+   "threshold": 0.905,
+   "share": 0.5211190345584202,
+   "accuracy": 0.9642105263157895,
+   "rows": 950
+  },
+  {
+   "threshold": 0.91,
+   "share": 0.5123422929237521,
+   "accuracy": 0.9668094218415417,
+   "rows": 934
+  },
+  {
+   "threshold": 0.915,
+   "share": 0.5085024684585847,
+   "accuracy": 0.9676375404530745,
+   "rows": 927
+  },
+  {
+   "threshold": 0.92,
+   "share": 0.5019199122325837,
+   "accuracy": 0.9683060109289617,
+   "rows": 915
+  },
+  {
+   "threshold": 0.925,
+   "share": 0.4964344487109161,
+   "accuracy": 0.969060773480663,
+   "rows": 905
+  },
+  {
+   "threshold": 0.93,
+   "share": 0.48875479978058145,
+   "accuracy": 0.9696969696969697,
+   "rows": 891
+  },
+  {
+   "threshold": 0.935,
+   "share": 0.4843664289632474,
+   "accuracy": 0.9694224235560589,
+   "rows": 883
+  },
+  {
+   "threshold": 0.94,
+   "share": 0.4673614920460779,
+   "accuracy": 0.9694835680751174,
+   "rows": 852
+  },
+  {
+   "threshold": 0.945,
+   "share": 0.4563905650027427,
+   "accuracy": 0.96875,
+   "rows": 832
+  },
+  {
+   "threshold": 0.95,
+   "share": 0.44157981349424025,
+   "accuracy": 0.9701863354037267,
+   "rows": 805
+  },
+  {
+   "threshold": 0.955,
+   "share": 0.4229292375205705,
+   "accuracy": 0.9688715953307393,
+   "rows": 771
+  },
+  {
+   "threshold": 0.96,
+   "share": 0.3987931980252331,
+   "accuracy": 0.9697386519944979,
+   "rows": 727
+  },
+  {
+   "threshold": 0.965,
+   "share": 0.38069116840373013,
+   "accuracy": 0.9740634005763689,
+   "rows": 694
+  },
+  {
+   "threshold": 0.97,
+   "share": 0.35381239714755897,
+   "accuracy": 0.9782945736434109,
+   "rows": 645
+  },
+  {
+   "threshold": 0.975,
+   "share": 0.3274821722435546,
+   "accuracy": 0.9782244556113903,
+   "rows": 597
+  },
+  {
+   "threshold": 0.98,
+   "share": 0.28304991771804716,
+   "accuracy": 0.9748062015503876,
+   "rows": 516
+  },
+  {
+   "threshold": 0.985,
+   "share": 0.23093801426220514,
+   "accuracy": 0.9714964370546318,
+   "rows": 421
+  },
+  {
+   "threshold": 0.99,
+   "share": 0.1804717498628634,
+   "accuracy": 0.9756838905775076,
+   "rows": 329
+  },
+  {
+   "threshold": 0.995,
+   "share": 0.10751508502468458,
+   "accuracy": 0.9795918367346939,
+   "rows": 196
+  }
+ ],
+ "settings": {
+  "half_life_years": 2,
+  "retire_days": 365,
+  "retired_accounts": [
+   "6050 Software (All Tools)"
+  ],
+  "calibration_share": 0.2,
+  "terms": 6327
+ },
+ "simulator": {
+  "first_year": 2021,
+  "last_year": 2025,
+  "vendor_churn": 0.2,
+  "vendor_recode": 0.05,
+  "label_noise": 0.025,
+  "descriptive_name_share": 0.5,
+  "payee_blank": 0.2,
+  "payee_messy": 0.15,
+  "memo_bank": 0.45,
+  "memo_note": 0.35,
+  "account_changes": [
+   {
+    "account": "4040 Paddle Class Fees",
+    "start": 2024,
+    "end": null
+   },
+   {
+    "account": "5060 Fleet Safety Inspections",
+    "start": 2025,
+    "end": null
+   },
+   {
+    "account": "6050 Software (All Tools)",
+    "start": null,
+    "end": 2022
+   },
+   {
+    "account": "6051 Reservation System Costs",
+    "start": 2023,
+    "end": null
+   },
+   {
+    "account": "6052 Back Office Software",
+    "start": 2023,
+    "end": null
+   }
+  ]
+ }
+}

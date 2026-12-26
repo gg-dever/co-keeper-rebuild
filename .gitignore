@@ -22,3 +22,8 @@ data/*
 private/
 # downloaded embedding model and cached vectors
 .cache/
+# explainer site: dependencies, data derived from results/ at build time, screenshots
+node_modules/
+site/src/generated/
+site/.shots/
+*.tsbuildinfo
