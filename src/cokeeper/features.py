@@ -23,6 +23,11 @@ GAP_TOLERANCE = 4  # days either side of a whole number of months
 SIMILAR = np.log(1.2)  # within about 20% of the merchant's usual amount
 
 
+def log_size(df: pd.DataFrame) -> np.ndarray:
+    """Log of the absolute amount. Zero counts as one cent, since the log of 0 is infinite."""
+    return np.log(np.maximum(np.abs(df[AMOUNT].to_numpy(dtype=float)), 0.01))
+
+
 class ExtraFeatures:
     def __init__(self, kinds: tuple[str, ...]):
         if unknown := set(kinds) - set(KINDS):
@@ -34,7 +39,7 @@ class ExtraFeatures:
         if "recurrence" not in self.kinds:
             return
         days = df[DATE].to_numpy().astype("datetime64[D]").astype(int)
-        size = np.log(np.abs(df[AMOUNT].to_numpy(dtype=float)))
+        size = log_size(df)
         order = np.argsort(days, kind="stable")
         rows: dict[str, list[int]] = {}
         for i, key in zip(order, merchant_keys(df)[order], strict=True):
@@ -45,7 +50,7 @@ class ExtraFeatures:
     def recurrence(self, df: pd.DataFrame) -> np.ndarray:
         """Columns: earlier rows, median gap in days, share of monthly gaps, log amount ratio."""
         days = df[DATE].to_numpy().astype("datetime64[D]").astype(int)
-        size = np.log(np.abs(df[AMOUNT].to_numpy(dtype=float)))
+        size = log_size(df)
         out = np.full((len(df), 4), np.nan)
         out[:, 0] = 0
         for i, key in enumerate(merchant_keys(df)):
@@ -80,6 +85,9 @@ class ExtraFeatures:
         parts: list[list[str]] = [[] for _ in range(len(df))]
         if "amount" in self.kinds:
             for row, amount in zip(parts, df[AMOUNT].to_numpy(dtype=float), strict=True):
+                if amount == 0:  # no direction and no order of magnitude
+                    row.append("size_zero")
+                    continue
                 way = "in" if amount > 0 else "out"
                 row += [f"sign_{way}", f"size_{way}_{round(3 * np.log10(abs(amount)))}"]
         if "day" in self.kinds:

@@ -138,6 +138,29 @@ def test_extra_vocabulary_comes_from_training_rows_only(halves):
     assert token not in model.extra_.vectorizer_.vocabulary_
 
 
+@pytest.mark.parametrize("kinds", [("amount",), ("recurrence",), ALL])
+@pytest.mark.parametrize("cls", [NaiveBayes, BoostedTrees])
+def test_zero_amounts_do_not_crash_batch_scoring(cls, kinds, halves):
+    """The API rejects zero, but a ledger scored in bulk can contain it, in training too."""
+    train, test = (d.copy() for d in halves)
+    train.iloc[::50, train.columns.get_loc(AMOUNT)] = 0.0
+    test.iloc[::3, test.columns.get_loc(AMOUNT)] = [0.0, -0.0] * 50
+    model = cls(extra=kinds).fit(train, train[LABEL])
+    proba = model.predict_proba(test[model.columns])
+    assert np.isfinite(proba).all()
+    np.testing.assert_allclose(proba.sum(axis=1), 1, atol=1e-5)
+
+
+def test_zero_amount_has_its_own_token():
+    rows = ledger_of([("2022-01-05", "Quilliva", a) for a in (0, -0.0, -10, 10)])
+    assert ExtraFeatures(("amount",)).tokens(rows) == [
+        "size_zero",
+        "size_zero",
+        "sign_out size_out_3",
+        "sign_in size_in_3",
+    ]
+
+
 def test_hybrid_history_and_stack_weights_never_see_test_rows(halves):
     train, test = halves
     hybrid = RECIPES["hybrid"]().fit(train, train[LABEL])
