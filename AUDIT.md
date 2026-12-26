@@ -488,3 +488,11 @@ no result.
   same data, but only when `npm run images` is run.
 - *Synthetic only.* The exported model, examples and test rows come from `data/synthetic_ledger.csv`.
 - *Not verified:* the Pages deployment has not run.
+
+## A7. Docker check (26 Dec 2026)
+
+The image was built from commit `458ca1c` with Docker 28.5.1 and run locally. `/health` reported the
+`naive_bayes_combined` model trained on synthetic data through 2024 (5,531 rows, 36 accounts), a
+`/predict` request returned an account, calibrated confidence, tier and alternatives, and
+`/debug/sessions` returned 404. The CI workflow has still not run on a server; it will on the first push.
+

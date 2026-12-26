@@ -188,9 +188,9 @@ curl -s localhost:8000/predict -H 'content-type: application/json' \
   -d '{"transactions": [{"vendor_name": "", "memo": "POS PURCHASE TARNOVA FUEL #112", "amount": -58.2}]}'
 ```
 
-`docker build -t cokeeper . && docker run -p 8000:8000 cokeeper` is meant to run the same API, but
-the image has not been built yet (the Docker daemon was not running during the rebuild). The API has no
-authentication, so it is for local use, not for real books.
+`docker build -t cokeeper . && docker run -p 8000:8000 cokeeper` runs the same API. The image builds
+and serves the final model (checked on 26 Dec 2026 with Docker 28.5: `/health` and `/predict` answered,
+and no debug routes exist). The API has no authentication, so it is for local use, not for real books.
 
 ## Why it was rebuilt
 
