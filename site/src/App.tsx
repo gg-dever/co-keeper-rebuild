@@ -12,8 +12,10 @@ import { RealData } from "./sections/RealData";
 import { Study } from "./sections/Study";
 import { Summary } from "./sections/Summary";
 import { TryIt } from "./sections/TryIt";
+import { useHashAnchor } from "./useHashAnchor";
 
 export function App() {
+  useHashAnchor();
   return (
     <>
       <a className="skip" href="#main">
