@@ -19,7 +19,8 @@ def differences(a, b, where: str = "") -> list[str]:
         pairs = enumerate(zip(a, b, strict=True))
         return [d for i, (x, y) in pairs for d in differences(x, y, f"{where}/{i}")]
     if isinstance(a, float) and isinstance(b, float):
-        tol = TREE_TOLERANCE if "xgboost" in where else TOLERANCE
+        tree = "xgboost" in where or "BoostedTrees" in where
+        tol = TREE_TOLERANCE if tree else TOLERANCE
         return [] if abs(a - b) <= tol else [f"{where}: {a:.4f} vs {b:.4f}"]
     return [] if a == b else [f"{where}: {a} vs {b}"]
 

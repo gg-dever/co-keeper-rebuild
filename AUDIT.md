@@ -501,7 +501,8 @@ The image was built from commit `458ca1c` with Docker 28.5.1 and run locally. `/
 Lint and all tests passed on GitHub's Linux runner. The reproduction check failed on three XGBoost
 numbers only: 2022 year-fold 72.9% (Linux) vs 71.6% (committed, Apple Silicon), and vendor fold 4
 48.4% vs 47.3% (no vendor feature) and 35.2% vs 33.7%. XGBoost is a comparison model, not the final
-one, and every other number, including the final model and the rule's pick, matched within 0.01. The
+one, and every other number, including the final model and the rule's pick, matched within 0.01. The study re-score step showed the same pattern for the XGBoost
+settings of the study (named BoostedTrees there; gaps of up to 1.2 points). The
 check now allows 0.02 for XGBoost only and keeps 0.01 for everything else. The committed results are
 the Apple Silicon ones; XGBoost figures should be read as accurate to about ±1.5 points across machines.
 
