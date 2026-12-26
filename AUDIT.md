@@ -112,3 +112,74 @@ filtered as in the earlier audit. Year-based splits train on all earlier years. 
 - For XGBoost, green rows were 97.0%, 97.8% and 98.2% accurate in 2023, 2024 and 2025, covering
   43.5%, 57.6% and 75.8% of rows.
 - These are one company's books. The rebuild was not tuned on them.
+
+---
+
+# Accuracy study
+
+A follow-up study of whether anything beats the selected Naive Bayes. Same author and AI assistant,
+so again a self-check.
+
+## A1. Plan, committed before any experiment was run
+
+**Already known when this was written.** The seven existing models' 2025 scores, the new-vendor and
+known-vendor split, and the code of `synth.py`. No new option had been scored on any year.
+
+**What is used to choose.** The mean of the accuracies on test years 2022, 2023 and 2024, each
+trained only on earlier years. Every setting in every grid below is chosen this way; ties go to the
+first setting listed. 2025 is scored once per finalist, after the choice is made, and cannot change it.
+Random and held-out-vendor splits are reported and not used.
+
+**Selection rule**
+
+1. The *leader* is the candidate with the highest 2022-2024 mean.
+2. A candidate is *eligible* only if its mean beats Naive Bayes by at least 1.0 point **and** the 95%
+   interval of the paired difference on 2022-2024 (whole vendors resampled) is above zero. If none
+   is eligible, Naive Bayes stays.
+3. Simpler wins when it costs little. Among eligible candidates within 0.5 points of the leader,
+   take the lowest complexity level, then the highest mean. Levels: (1) one Naive Bayes or lookup
+   plus Naive Bayes, (2) the same with logistic regression, (3) averages of those, (4) anything with
+   XGBoost, (5) anything that needs the sentence-embedding model, because of its 90 MB download.
+
+If the 2025 result disagrees with the choice, that is reported and the choice stands.
+
+**Experiments**
+
+| Family | Options | Grid |
+|---|---|---|
+| Recency (NB, LR) | Sample weight halves every *h* years; retire accounts with no training row in the last 365 days | *h* none, 4, 2, 1, 0.5; retire no, yes |
+| Recency (XGBoost) | Same | (none, yes), (2, no), (1, no) |
+| Extra features (NB, LR) | Binned amount and sign; day of month; recurrence; all three. Added as word-like tokens | four sets; weight 0.25, 0.5, 1 |
+| Extra features (XGBoost) | Day; recurrence; both (it already has the amount) | three sets |
+| Semantic text | all-MiniLM-L6-v2: LR on embeddings; LR on TF-IDF plus embeddings; nearest neighbours | *C* 1, 10, 100; weight 0.5, 1, 2; *k* 5, 15 |
+| Combined | Per model, every family's best setting that beat that model's own baseline, together | one each for NB, LR, XGBoost |
+| Ensemble | Plain average over every subset of two or more of: the three combined models and the best embedding-only model. Also weights fitted on the most recent 20% of training rows | 11 subsets; one stack |
+| Lookup hybrid (NB, LR, best average) | Use the vendor's history if it has at least *m* rows and its top account has at least share *t*, else the model | *m* 1, 2, 4; *t* 0.7, 0.9, 1.0; name similarity 0.6, 0.85; history half-life none, 1 |
+
+**Definitions fixed in advance**
+
+- *Recurrence* for any row, training or test, uses only training rows with a strictly earlier date.
+  Unlabelled earlier test rows are not used, so a prediction never depends on the rest of a batch.
+- *Account drift* is handled only by what the training rows show: older rows count less, and accounts
+  that fell out of use are retired. No account is mapped to another by hand. An account that first
+  appears in the test year cannot be predicted by any candidate.
+- *Auto-post at 95%*: pool the 2022, 2023 and 2024 test rows, find the lowest calibrated confidence
+  at which accuracy above it is at least 95%, and apply that fixed threshold to 2025.
+- *Monthly refits* (retraining each month on all rows before that month) use labels from the test year,
+  so they answer a different question. They are shown separately and never used to choose.
+
+**Gains that would be simulator artifacts, predicted before running** (from reading `synth.py`)
+
+- *Amounts.* Each account draws amounts from one log-normal whose median never changes over five
+  years, and every vendor in the account shares it. Real amounts are less tidy. Any gain from amount
+  bins, above all on new vendors, is probably inflated.
+- *Recurrence.* Accounts marked monthly post exactly 12 rows per vendor per year on a fixed day, and
+  no other account does. Recurrence therefore identifies them almost perfectly. It can only help
+  known vendors.
+- *Day of month.* It is random per vendor and carries no account information. A gain is noise.
+- *Recency.* Each January 5% of regular vendors move to a sibling account for good, and the software
+  account is replaced in 2023. Recency weights and retiring accounts match this exactly.
+- *Embeddings.* The simulator is unkind here: every account uses a short closed list of words, all seen
+  in training, so there is little unseen vocabulary for a language model to understand.
+- *Many comparisons.* Around 170 settings are scored on the same three years, so the winner's
+  2022-2024 score is flattered. 2025 is the fair estimate.
