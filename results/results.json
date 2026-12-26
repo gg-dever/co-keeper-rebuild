@@ -1,0 +1,851 @@
+{
+  "splits": {
+    "year": [
+      {
+        "split": "2022",
+        "n_train": 1209,
+        "n_test": 1315,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.10266159695817491,
+            "macro_f1": 0.005476673427991886
+          },
+          "vendor_lookup": {
+            "accuracy": 0.464638783269962,
+            "macro_f1": 0.502504287610589
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.6600760456273764,
+            "macro_f1": 0.6613408114135106
+          },
+          "naive_bayes": {
+            "accuracy": 0.7612167300380228,
+            "macro_f1": 0.7329954616346739
+          },
+          "logistic_regression": {
+            "accuracy": 0.7574144486692015,
+            "macro_f1": 0.7304469453496814
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.6927756653992395,
+            "macro_f1": 0.5590344841611592
+          },
+          "xgboost": {
+            "accuracy": 0.7292775665399239,
+            "macro_f1": 0.6430682087057247
+          }
+        },
+        "confidence": {
+          "accuracy": 0.7612167300380228,
+          "ece_raw": 0.0428274885049577,
+          "ece_calibrated": 0.06088144946165883,
+          "tiers": {
+            "green": {
+              "n": 844,
+              "share": 0.6418250950570342,
+              "accuracy": 0.9466824644549763
+            },
+            "yellow": {
+              "n": 199,
+              "share": 0.15133079847908745,
+              "accuracy": 0.5778894472361809
+            },
+            "red": {
+              "n": 272,
+              "share": 0.20684410646387832,
+              "accuracy": 0.31985294117647056
+            }
+          }
+        }
+      },
+      {
+        "split": "2023",
+        "n_train": 2524,
+        "n_test": 1435,
+        "new_account_share": 0.06550522648083623,
+        "models": {
+          "majority": {
+            "accuracy": 0.10801393728222997,
+            "macro_f1": 0.005570530098831986
+          },
+          "vendor_lookup": {
+            "accuracy": 0.3846689895470383,
+            "macro_f1": 0.3976262959988051
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.5630662020905923,
+            "macro_f1": 0.5463160032451557
+          },
+          "naive_bayes": {
+            "accuracy": 0.6780487804878049,
+            "macro_f1": 0.6570787722145357
+          },
+          "logistic_regression": {
+            "accuracy": 0.6627177700348432,
+            "macro_f1": 0.6229712252022229
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.6425087108013937,
+            "macro_f1": 0.5099167249866485
+          },
+          "xgboost": {
+            "accuracy": 0.6759581881533101,
+            "macro_f1": 0.5785047009431191
+          }
+        },
+        "confidence": {
+          "accuracy": 0.6780487804878049,
+          "ece_raw": 0.10876667911788943,
+          "ece_calibrated": 0.09482492951297553,
+          "tiers": {
+            "green": {
+              "n": 699,
+              "share": 0.4871080139372822,
+              "accuracy": 0.8526466380543634
+            },
+            "yellow": {
+              "n": 323,
+              "share": 0.22508710801393728,
+              "accuracy": 0.7770897832817337
+            },
+            "red": {
+              "n": 413,
+              "share": 0.28780487804878047,
+              "accuracy": 0.3050847457627119
+            }
+          }
+        }
+      },
+      {
+        "split": "2024",
+        "n_train": 3959,
+        "n_test": 1572,
+        "new_account_share": 0.029898218829516487,
+        "models": {
+          "majority": {
+            "accuracy": 0.10432569974554708,
+            "macro_f1": 0.005248335893497183
+          },
+          "vendor_lookup": {
+            "accuracy": 0.40076335877862596,
+            "macro_f1": 0.445741134301462
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.55470737913486,
+            "macro_f1": 0.5823721865353653
+          },
+          "naive_bayes": {
+            "accuracy": 0.700381679389313,
+            "macro_f1": 0.6779065768677716
+          },
+          "logistic_regression": {
+            "accuracy": 0.6946564885496184,
+            "macro_f1": 0.6948771965105576
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.6812977099236641,
+            "macro_f1": 0.5999578687972775
+          },
+          "xgboost": {
+            "accuracy": 0.6723918575063613,
+            "macro_f1": 0.6286631662078663
+          }
+        },
+        "confidence": {
+          "accuracy": 0.700381679389313,
+          "ece_raw": 0.059152324497907485,
+          "ece_calibrated": 0.07317942740709298,
+          "tiers": {
+            "green": {
+              "n": 532,
+              "share": 0.3384223918575064,
+              "accuracy": 0.956766917293233
+            },
+            "yellow": {
+              "n": 569,
+              "share": 0.3619592875318066,
+              "accuracy": 0.7908611599297012
+            },
+            "red": {
+              "n": 471,
+              "share": 0.29961832061068705,
+              "accuracy": 0.30148619957537154
+            }
+          }
+        }
+      },
+      {
+        "split": "2025",
+        "n_train": 5531,
+        "n_test": 1823,
+        "new_account_share": 0.0060340098738342896,
+        "models": {
+          "majority": {
+            "accuracy": 0.1086121777290181,
+            "macro_f1": 0.005295746018160664
+          },
+          "vendor_lookup": {
+            "accuracy": 0.3949533735600658,
+            "macro_f1": 0.4193456373758832
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.5968184311574328,
+            "macro_f1": 0.5598504902001938
+          },
+          "naive_bayes": {
+            "accuracy": 0.7158529895776193,
+            "macro_f1": 0.6690992391818511
+          },
+          "logistic_regression": {
+            "accuracy": 0.714207350521119,
+            "macro_f1": 0.662332973401513
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.6708721886999451,
+            "macro_f1": 0.5151362638995993
+          },
+          "xgboost": {
+            "accuracy": 0.7092704333516182,
+            "macro_f1": 0.6088036459035975
+          }
+        },
+        "confidence": {
+          "accuracy": 0.7158529895776193,
+          "ece_raw": 0.0494691578670797,
+          "ece_calibrated": 0.02830285580567909,
+          "tiers": {
+            "green": {
+              "n": 826,
+              "share": 0.45309928688974216,
+              "accuracy": 0.9685230024213075
+            },
+            "yellow": {
+              "n": 372,
+              "share": 0.204059243006034,
+              "accuracy": 0.803763440860215
+            },
+            "red": {
+              "n": 625,
+              "share": 0.34284147010422383,
+              "accuracy": 0.3296
+            }
+          }
+        }
+      }
+    ],
+    "random": [
+      {
+        "split": "seed 0",
+        "n_train": 5883,
+        "n_test": 1471,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.11012916383412645,
+            "macro_f1": 0.00522125890353563
+          },
+          "vendor_lookup": {
+            "accuracy": 0.5322909585316111,
+            "macro_f1": 0.5671900722407547
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.7566281441196465,
+            "macro_f1": 0.7296155543941877
+          },
+          "naive_bayes": {
+            "accuracy": 0.8252889191026512,
+            "macro_f1": 0.7959814716658058
+          },
+          "logistic_regression": {
+            "accuracy": 0.8157715839564922,
+            "macro_f1": 0.7893445596848644
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.7838205302515295,
+            "macro_f1": 0.6728745146298006
+          },
+          "xgboost": {
+            "accuracy": 0.822569680489463,
+            "macro_f1": 0.7482535298782599
+          }
+        },
+        "confidence": {
+          "accuracy": 0.8252889191026512,
+          "ece_raw": 0.028163510079632442,
+          "ece_calibrated": 0.032224144795621065,
+          "tiers": {
+            "green": {
+              "n": 894,
+              "share": 0.6077498300475866,
+              "accuracy": 0.9675615212527964
+            },
+            "yellow": {
+              "n": 331,
+              "share": 0.22501699524133242,
+              "accuracy": 0.7945619335347432
+            },
+            "red": {
+              "n": 246,
+              "share": 0.1672331747110809,
+              "accuracy": 0.34959349593495936
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 1",
+        "n_train": 5883,
+        "n_test": 1471,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.09653297076818491,
+            "macro_f1": 0.004633406206153946
+          },
+          "vendor_lookup": {
+            "accuracy": 0.548606390210741,
+            "macro_f1": 0.6074403751778896
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.7586675730795377,
+            "macro_f1": 0.7626125670308872
+          },
+          "naive_bayes": {
+            "accuracy": 0.8293677770224337,
+            "macro_f1": 0.8196840281465516
+          },
+          "logistic_regression": {
+            "accuracy": 0.8266485384092455,
+            "macro_f1": 0.8267695435303125
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.7736233854520734,
+            "macro_f1": 0.6707714086017514
+          },
+          "xgboost": {
+            "accuracy": 0.8382053025152957,
+            "macro_f1": 0.7976190569795552
+          }
+        },
+        "confidence": {
+          "accuracy": 0.8293677770224337,
+          "ece_raw": 0.027900681450972097,
+          "ece_calibrated": 0.023179004992619604,
+          "tiers": {
+            "green": {
+              "n": 874,
+              "share": 0.5941536369816451,
+              "accuracy": 0.9782608695652174
+            },
+            "yellow": {
+              "n": 328,
+              "share": 0.2229775662814412,
+              "accuracy": 0.823170731707317
+            },
+            "red": {
+              "n": 269,
+              "share": 0.18286879673691367,
+              "accuracy": 0.35315985130111527
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 2",
+        "n_train": 5883,
+        "n_test": 1471,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.1053704962610469,
+            "macro_f1": 0.005017155434712242
+          },
+          "vendor_lookup": {
+            "accuracy": 0.5390890550645819,
+            "macro_f1": 0.5951361316850899
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.7498300475866757,
+            "macro_f1": 0.7414898833636584
+          },
+          "naive_bayes": {
+            "accuracy": 0.8246091094493542,
+            "macro_f1": 0.8121679999113635
+          },
+          "logistic_regression": {
+            "accuracy": 0.8239292997960571,
+            "macro_f1": 0.8074785310809698
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.7749830047586675,
+            "macro_f1": 0.6800958863000537
+          },
+          "xgboost": {
+            "accuracy": 0.8273283480625425,
+            "macro_f1": 0.7843052148166699
+          }
+        },
+        "confidence": {
+          "accuracy": 0.8246091094493542,
+          "ece_raw": 0.026805045135733292,
+          "ece_calibrated": 0.029550144360405088,
+          "tiers": {
+            "green": {
+              "n": 860,
+              "share": 0.5846363018354861,
+              "accuracy": 0.9767441860465116
+            },
+            "yellow": {
+              "n": 389,
+              "share": 0.26444595513256286,
+              "accuracy": 0.7712082262210797
+            },
+            "red": {
+              "n": 222,
+              "share": 0.15091774303195105,
+              "accuracy": 0.32882882882882886
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 3",
+        "n_train": 5883,
+        "n_test": 1471,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.11896668932698844,
+            "macro_f1": 0.005595702500479631
+          },
+          "vendor_lookup": {
+            "accuracy": 0.5418082936777702,
+            "macro_f1": 0.5336283854113558
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.7545887151597552,
+            "macro_f1": 0.7223646472770592
+          },
+          "naive_bayes": {
+            "accuracy": 0.8286879673691366,
+            "macro_f1": 0.7994510671870642
+          },
+          "logistic_regression": {
+            "accuracy": 0.8293677770224337,
+            "macro_f1": 0.7995483729553531
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.796736913664174,
+            "macro_f1": 0.6838637851824142
+          },
+          "xgboost": {
+            "accuracy": 0.8348062542488104,
+            "macro_f1": 0.7871014573586912
+          }
+        },
+        "confidence": {
+          "accuracy": 0.8286879673691366,
+          "ece_raw": 0.03595783151016552,
+          "ece_calibrated": 0.03148095160482182,
+          "tiers": {
+            "green": {
+              "n": 887,
+              "share": 0.6029911624745071,
+              "accuracy": 0.9661781285231116
+            },
+            "yellow": {
+              "n": 322,
+              "share": 0.21889870836165873,
+              "accuracy": 0.8322981366459627
+            },
+            "red": {
+              "n": 262,
+              "share": 0.17811012916383412,
+              "accuracy": 0.35877862595419846
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 4",
+        "n_train": 5883,
+        "n_test": 1471,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.10605030591434399,
+            "macro_f1": 0.005182810345686805
+          },
+          "vendor_lookup": {
+            "accuracy": 0.5356900067980965,
+            "macro_f1": 0.5663130970844259
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.7369136641740313,
+            "macro_f1": 0.7061086611081432
+          },
+          "naive_bayes": {
+            "accuracy": 0.8198504418762746,
+            "macro_f1": 0.7816781196099093
+          },
+          "logistic_regression": {
+            "accuracy": 0.8266485384092455,
+            "macro_f1": 0.7935785766359266
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.7804214819850442,
+            "macro_f1": 0.697271120116557
+          },
+          "xgboost": {
+            "accuracy": 0.8157715839564922,
+            "macro_f1": 0.7506848428930042
+          }
+        },
+        "confidence": {
+          "accuracy": 0.8198504418762746,
+          "ece_raw": 0.02758206404145372,
+          "ece_calibrated": 0.019819547510641834,
+          "tiers": {
+            "green": {
+              "n": 905,
+              "share": 0.6152277362338545,
+              "accuracy": 0.9701657458563536
+            },
+            "yellow": {
+              "n": 298,
+              "share": 0.2025832766825289,
+              "accuracy": 0.7986577181208053
+            },
+            "red": {
+              "n": 268,
+              "share": 0.18218898708361658,
+              "accuracy": 0.3358208955223881
+            }
+          }
+        }
+      }
+    ],
+    "vendor": [
+      {
+        "split": "seed 0",
+        "n_train": 5632,
+        "n_test": 1722,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.08826945412311266,
+            "macro_f1": 0.004915753048090294
+          },
+          "vendor_lookup": {
+            "accuracy": 0.08826945412311266,
+            "macro_f1": 0.004915753048090294
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.3077816492450639,
+            "macro_f1": 0.13838731361670828
+          },
+          "naive_bayes": {
+            "accuracy": 0.4419279907084785,
+            "macro_f1": 0.425274174507275
+          },
+          "logistic_regression": {
+            "accuracy": 0.3867595818815331,
+            "macro_f1": 0.3820799753225385
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.3826945412311266,
+            "macro_f1": 0.2554741833452407
+          },
+          "xgboost": {
+            "accuracy": 0.4564459930313589,
+            "macro_f1": 0.2397078119732335
+          }
+        },
+        "confidence": {
+          "accuracy": 0.4419279907084785,
+          "ece_raw": 0.11939809196682637,
+          "ece_calibrated": 0.1666460777795546,
+          "tiers": {
+            "green": {
+              "n": 389,
+              "share": 0.2259001161440186,
+              "accuracy": 0.9640102827763496
+            },
+            "yellow": {
+              "n": 391,
+              "share": 0.227061556329849,
+              "accuracy": 0.48081841432225064
+            },
+            "red": {
+              "n": 942,
+              "share": 0.5470383275261324,
+              "accuracy": 0.21019108280254778
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 1",
+        "n_train": 5970,
+        "n_test": 1384,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.11632947976878613,
+            "macro_f1": 0.006129830573005902
+          },
+          "vendor_lookup": {
+            "accuracy": 0.11632947976878613,
+            "macro_f1": 0.006129830573005902
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.26083815028901736,
+            "macro_f1": 0.1781406311293091
+          },
+          "naive_bayes": {
+            "accuracy": 0.5433526011560693,
+            "macro_f1": 0.41264637466667337
+          },
+          "logistic_regression": {
+            "accuracy": 0.4682080924855491,
+            "macro_f1": 0.37844632380204235
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.5541907514450867,
+            "macro_f1": 0.36445472285368824
+          },
+          "xgboost": {
+            "accuracy": 0.4234104046242775,
+            "macro_f1": 0.261338507793755
+          }
+        },
+        "confidence": {
+          "accuracy": 0.5433526011560693,
+          "ece_raw": 0.06481391654885275,
+          "ece_calibrated": 0.08164622745263447,
+          "tiers": {
+            "green": {
+              "n": 291,
+              "share": 0.21026011560693642,
+              "accuracy": 0.9518900343642611
+            },
+            "yellow": {
+              "n": 348,
+              "share": 0.2514450867052023,
+              "accuracy": 0.7787356321839081
+            },
+            "red": {
+              "n": 745,
+              "share": 0.5382947976878613,
+              "accuracy": 0.2738255033557047
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 2",
+        "n_train": 5761,
+        "n_test": 1593,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.08913998744507219,
+            "macro_f1": 0.005115273775216139
+          },
+          "vendor_lookup": {
+            "accuracy": 0.08913998744507219,
+            "macro_f1": 0.005115273775216139
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.11738857501569366,
+            "macro_f1": 0.08961603610237885
+          },
+          "naive_bayes": {
+            "accuracy": 0.43440050219711235,
+            "macro_f1": 0.3870036252893726
+          },
+          "logistic_regression": {
+            "accuracy": 0.3446327683615819,
+            "macro_f1": 0.36995381112384385
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.4174513496547395,
+            "macro_f1": 0.2499803186374774
+          },
+          "xgboost": {
+            "accuracy": 0.295668549905838,
+            "macro_f1": 0.18606578646824912
+          }
+        },
+        "confidence": {
+          "accuracy": 0.43440050219711235,
+          "ece_raw": 0.08596886280746267,
+          "ece_calibrated": 0.15478155691537215,
+          "tiers": {
+            "green": {
+              "n": 350,
+              "share": 0.2197112366603892,
+              "accuracy": 0.9371428571428572
+            },
+            "yellow": {
+              "n": 346,
+              "share": 0.21720025109855617,
+              "accuracy": 0.6098265895953757
+            },
+            "red": {
+              "n": 897,
+              "share": 0.5630885122410546,
+              "accuracy": 0.1705685618729097
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 3",
+        "n_train": 5749,
+        "n_test": 1605,
+        "new_account_share": 0.0,
+        "models": {
+          "majority": {
+            "accuracy": 0.04672897196261682,
+            "macro_f1": 0.0025510204081632655
+          },
+          "vendor_lookup": {
+            "accuracy": 0.04672897196261682,
+            "macro_f1": 0.0025510204081632655
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.17383177570093458,
+            "macro_f1": 0.1295735851109923
+          },
+          "naive_bayes": {
+            "accuracy": 0.5015576323987538,
+            "macro_f1": 0.4126973800992005
+          },
+          "logistic_regression": {
+            "accuracy": 0.4554517133956386,
+            "macro_f1": 0.3754310294465893
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.47102803738317756,
+            "macro_f1": 0.30933869711905954
+          },
+          "xgboost": {
+            "accuracy": 0.38193146417445484,
+            "macro_f1": 0.23432809919412706
+          }
+        },
+        "confidence": {
+          "accuracy": 0.5015576323987538,
+          "ece_raw": 0.051513900976205826,
+          "ece_calibrated": 0.07605479379373553,
+          "tiers": {
+            "green": {
+              "n": 292,
+              "share": 0.18193146417445483,
+              "accuracy": 0.9828767123287672
+            },
+            "yellow": {
+              "n": 328,
+              "share": 0.2043613707165109,
+              "accuracy": 0.7560975609756098
+            },
+            "red": {
+              "n": 985,
+              "share": 0.6137071651090342,
+              "accuracy": 0.27411167512690354
+            }
+          }
+        }
+      },
+      {
+        "split": "seed 4",
+        "n_train": 5793,
+        "n_test": 1561,
+        "new_account_share": 0.03971812940422803,
+        "models": {
+          "majority": {
+            "accuracy": 0.05957719410634209,
+            "macro_f1": 0.003039315010294454
+          },
+          "vendor_lookup": {
+            "accuracy": 0.05957719410634209,
+            "macro_f1": 0.003039315010294454
+          },
+          "vendor_lookup_matched": {
+            "accuracy": 0.2139654067905189,
+            "macro_f1": 0.161769776210852
+          },
+          "naive_bayes": {
+            "accuracy": 0.5150544522741832,
+            "macro_f1": 0.4521880091747957
+          },
+          "logistic_regression": {
+            "accuracy": 0.48302370275464446,
+            "macro_f1": 0.3845086361609478
+          },
+          "xgboost_no_vendor": {
+            "accuracy": 0.484304932735426,
+            "macro_f1": 0.31407730920153887
+          },
+          "xgboost": {
+            "accuracy": 0.35169762972453555,
+            "macro_f1": 0.24000990762001115
+          }
+        },
+        "confidence": {
+          "accuracy": 0.5150544522741832,
+          "ece_raw": 0.07018803675297919,
+          "ece_calibrated": 0.07268791242913622,
+          "tiers": {
+            "green": {
+              "n": 282,
+              "share": 0.1806534272901986,
+              "accuracy": 0.975177304964539
+            },
+            "yellow": {
+              "n": 321,
+              "share": 0.20563741191543883,
+              "accuracy": 0.7258566978193146
+            },
+            "red": {
+              "n": 958,
+              "share": 0.6137091607943626,
+              "accuracy": 0.3089770354906054
+            }
+          }
+        }
+      }
+    ]
+  },
+  "selected_model": "naive_bayes",
+  "final_year": {
+    "year": "2025",
+    "accuracy_ci95": [
+      0.6616448279101814,
+      0.7665979899054622
+    ],
+    "gain_over_matched_lookup": 0.11903455842018651,
+    "gain_ci95": [
+      0.052812997720246085,
+      0.1847280926605129
+    ],
+    "known_vendor_share": 0.5666483817882612,
+    "accuracy_known_vendors": 0.8538238141335914,
+    "accuracy_new_vendors": 0.5354430379746835,
+    "matched_lookup_known_vendors": 0.8412391093901258,
+    "matched_lookup_new_vendors": 0.2772151898734177
+  },
+  "thresholds": {
+    "green": 0.9,
+    "yellow": 0.6
+  },
+  "data": {
+    "rows": 7354,
+    "accounts": 38,
+    "vendors": 1890,
+    "largest_account_share": 0.10592874626053848,
+    "sha256": "1f012dacc0a65988f6f385801e60928f92878a3ca2f37ed4624e32c4bd236e11"
+  }
+}
