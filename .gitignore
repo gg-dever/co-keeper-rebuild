@@ -1,0 +1,22 @@
+.venv*/
+venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.DS_Store
+.env
+.env.*
+!.env.example
+# trained models are rebuilt with `make train`, never committed
+artifacts/
+# the only ledger allowed in git is the synthetic one
+data/*
+!data/README.md
+!data/synthetic_ledger.csv
+*.xlsx
+private/
