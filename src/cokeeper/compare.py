@@ -32,8 +32,19 @@ def headline_numbers(results: dict) -> dict:
     }
 
 
+def study_numbers(a: dict, b: dict) -> tuple[dict, dict]:
+    """Settings scored in both files. A run without the embedding model scores fewer of them."""
+    tables = [{g["setting"]: g["years"] for g in r["grids"]} for r in (a, b)]
+    shared = tables[0].keys() & tables[1].keys()
+    if len(shared) < 0.8 * len(tables[0]):
+        sys.exit(f"Only {len(shared)} of {len(tables[0])} settings are in both files.")
+    left, right = ({k: t[k] for k in shared} for t in tables)
+    return {"sha256": a["sha256"], **left}, {"sha256": b["sha256"], **right}
+
+
 def main() -> None:
-    a, b = (headline_numbers(json.loads(Path(p).read_text())) for p in sys.argv[1:3])
+    a, b = (json.loads(Path(p).read_text()) for p in sys.argv[1:3])
+    a, b = study_numbers(a, b) if "grids" in a else (headline_numbers(a), headline_numbers(b))
     problems = differences(a, b)
     if problems:
         sys.exit("Results do not reproduce:\n" + "\n".join(problems))

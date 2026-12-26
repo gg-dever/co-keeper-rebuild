@@ -107,6 +107,13 @@ def refit_table(results: dict) -> str:
     return _table(["Model", "Retrained", *results["years"]], rows)
 
 
+def _simulator_table(results: dict) -> str:
+    header = ["Case", f"Mean {_dev(results)}", _final(results), f"New vendors, {_final(results)}"]
+    keys = ("dev_mean", "final", "final_new_vendors")
+    rows = [[c["name"], *(pct(c[k]) for k in keys)] for c in results["simulator_check"]]
+    return _table(header, rows)
+
+
 def settings_table(results: dict) -> str:
     rows = [
         [f["name"], str(f["level"]), f"`{f['setting']}`", points(f["dev_gain"], f["dev_gain_ci95"])]
@@ -134,6 +141,9 @@ def summary(results: dict) -> str:
             "were retrained each month on every earlier row, including corrected rows from the "
             "test year?",
             refit_table(results),
+            "**Simulator check.** Run after the choice and not used for it: how much of the gain "
+            "rests on the generator giving every vendor in an account similar prices?",
+            _simulator_table(results),
         ]
     )
 
@@ -160,7 +170,33 @@ def render(results: dict) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-def update_audit(path: Path, results: dict) -> None:
+def brief(results: dict) -> str:
+    """Before and after, for the README."""
+    dev, final = _dev(results), _final(results)
+    chosen = _by_name(results, results["selected"]["name"])
+    current = _by_name(results, "Naive Bayes")
+    pair = [("Naive Bayes (before)", current)]
+    if results["changed"]:
+        pair.append((f"{chosen['name']} (selected)", chosen))
+    header = ["Model", f"Mean {dev}", final, f"Known vendors, {final}", f"New vendors, {final}"]
+    header += [f"Green {final}", f"At the 95% threshold, {final}"]
+    rows = []
+    for name, f in pair:
+        v, a = f["vendors"]["final"], f["auto_post"]
+        cells = [name, pct(f["dev_mean"]), pct(f["accuracy"][-1]), pct(v["known"]), pct(v["new"])]
+        rows.append([*cells, _pair(a["green_final"]), _pair(a["at_threshold_final"])])
+    return "\n\n".join(
+        [
+            _table(header, rows),
+            "The last two columns are share of rows / accuracy of those rows. The 95% threshold "
+            f"was set on {dev}.",
+            "How much of the gain rests on the simulator's tidy prices:",
+            _simulator_table(results),
+        ]
+    )
+
+
+def update(path: Path, text: str) -> None:
     before, rest = path.read_text().split(START)
     _, after = rest.split(END)
-    path.write_text(f"{before}{START}\n{summary(results)}\n{END}{after}")
+    path.write_text(f"{before}{START}\n{text}\n{END}{after}")

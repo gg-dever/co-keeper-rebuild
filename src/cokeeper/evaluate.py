@@ -25,7 +25,7 @@ from .schema import FEATURE_COLUMNS, LABEL, VENDOR_ID
 from .splits import Split, by_random, by_vendor, by_year
 from .synth import DEFAULT_PATH, load_ledger
 
-LEARNED = ("naive_bayes", "logistic_regression", "xgboost_no_vendor", "xgboost")
+LEARNED = ("naive_bayes", "logistic_regression", "xgboost_no_vendor", "xgboost", "blend")
 STRONG_BASELINE = "vendor_lookup_matched"
 
 

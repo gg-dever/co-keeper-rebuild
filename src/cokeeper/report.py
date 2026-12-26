@@ -16,6 +16,7 @@ NAMES = {
     "logistic_regression": "Logistic regression",
     "xgboost_no_vendor": "XGBoost, no vendor history",
     "xgboost": "XGBoost + vendor history",
+    "blend": "Lookup + NB/LR blend",
 }
 
 

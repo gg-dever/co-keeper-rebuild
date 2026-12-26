@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from .models import AccountModel, BoostedTrees, Spec, recency_weights
+from .base import AccountModel, Spec, recency_weights
 from .schema import DATE
 from .vendors import VendorHistory, merchant_keys
 
@@ -27,7 +27,7 @@ def reuse_fits():
 
 
 def fitted(recipe, df: pd.DataFrame, y, keep: bool = True) -> AccountModel:
-    if _REUSED is None or not (keep or getattr(recipe, "cls", None) is BoostedTrees):
+    if _REUSED is None or not (keep or recipe().slow):
         return recipe().fit(df, y)
     key = (recipe, df.index.to_numpy().tobytes())
     if key not in _REUSED:

@@ -10,15 +10,17 @@ setup:
 data:
 	$(PY) -m cokeeper.synth
 
+# the study picks the model, so it runs too; it needs `make semantic` once
 eval: data
 	$(PY) -m cokeeper.evaluate --readme README.md
+	$(PY) -m cokeeper.study --audit AUDIT.md --readme README.md
 
 # downloads the pinned 90 MB sentence-embedding model once; only the study needs it
 semantic:
 	$(PY) -m cokeeper.semantic
 
 study: data
-	$(PY) -m cokeeper.study --audit AUDIT.md
+	$(PY) -m cokeeper.study --audit AUDIT.md --readme README.md
 
 train:
 	$(PY) -m cokeeper.train

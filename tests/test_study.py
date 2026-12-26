@@ -1,25 +1,29 @@
 """The accuracy study: new features stay on the training side and the rule is applied as written."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
 from cokeeper import semantic, study
+from cokeeper.base import active_rows, recency_weights, spec
 from cokeeper.calibrate import CalibratedModel
 from cokeeper.combine import Ensemble, LookupHybrid
 from cokeeper.features import ExtraFeatures
 from cokeeper.models import (
+    BLEND,
+    MODELS,
     BoostedTrees,
     EmbeddingNeighbours,
     LogisticEmbedding,
     LogisticText,
     NaiveBayes,
-    active_rows,
-    recency_weights,
     row_text,
-    spec,
 )
 from cokeeper.schema import AMOUNT, DATE, FEATURE_COLUMNS, LABEL, MEMO, VENDOR
+from cokeeper.study_report import END, START, brief, render, summary
 
 ALL = ("amount", "day", "recurrence")
 NB = spec(NaiveBayes)
@@ -249,3 +253,36 @@ def test_lowest_threshold_reaches_the_target_and_never_splits_ties():
     assert study.lowest_threshold(conf, np.array([True, True, False, False]), 0.95) == 0.9
     assert study.lowest_threshold(conf, np.array([True, True, True, False]), 0.95) == 0.8
     assert study.lowest_threshold(conf, np.zeros(4, bool), 0.95) is None
+
+
+# --- published results -----------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def published():
+    return json.loads(Path("results/experiments.json").read_text())
+
+
+def test_served_model_is_the_one_the_study_selected(published):
+    selected = json.loads(Path("results/results.json").read_text())["selected_model"]
+    assert str(MODELS[selected]) == published["selected"]["setting"]
+
+
+def test_study_tables_are_the_generated_ones(published):
+    assert Path("results/experiments.md").read_text() == render(published)
+    for path, expected in (("AUDIT.md", summary(published)), ("README.md", brief(published))):
+        assert Path(path).read_text().split(START)[1].split(END)[0].strip() == expected
+
+
+def test_published_scores_recompute(ledger, published):
+    """Recompute the selected model's scores directly, without the study's own scoring code."""
+    row = next(f for f in published["finalists"] if f["name"] == published["selected"]["name"])
+    years = ledger[DATE].dt.year
+    for year, expected in zip(published["years"], row["accuracy"], strict=True):
+        train, test = ledger[years < int(year)], ledger[years == int(year)]
+        guess = BLEND().fit(train, train[LABEL]).predict(test[FEATURE_COLUMNS])
+        assert (guess == test[LABEL]).mean() == pytest.approx(expected, abs=0.005)
+
+
+def test_removing_extras_reaches_every_level():
+    assert "amount" in str(BLEND) and "amount" not in str(study.without_extras(BLEND))

@@ -18,6 +18,7 @@ from sklearn.metrics import f1_score
 from threadpoolctl import threadpool_limits
 
 from . import semantic
+from .base import Spec, spec
 from .calibrate import GREEN, CalibratedModel
 from .combine import Ensemble, LookupHybrid, fitted, reuse_fits
 from .evaluate import cluster_bootstrap
@@ -27,12 +28,10 @@ from .models import (
     LogisticEmbedding,
     LogisticText,
     NaiveBayes,
-    Spec,
-    spec,
 )
-from .schema import DATE, LABEL, VENDOR_ID
+from .schema import AMOUNT, DATE, LABEL, VENDOR_ID
 from .splits import by_vendor, by_year
-from .study_report import render, update_audit
+from .study_report import brief, render, summary, update
 from .synth import DEFAULT_PATH, load_ledger
 
 NB, LR, XGB = spec(NaiveBayes), spec(LogisticText), spec(BoostedTrees)
@@ -321,6 +320,51 @@ class Study:
         return out
 
 
+def without_extras(recipe: Spec) -> Spec:
+    """The same recipe with every extra feature removed, at any depth."""
+    options = dict(recipe.options)
+    changes = {}
+    if options.get("extra"):
+        changes["extra"] = ()
+    if "base" in options:
+        changes["base"] = without_extras(options["base"])
+    if "members" in options:
+        changes["members"] = tuple(without_extras(m) for m in options["members"])
+    return recipe.but(**changes)
+
+
+def simulator_check(df: pd.DataFrame, groups: pd.Series, selected: Spec) -> list[dict]:
+    """How much of the gain rests on the generator's tidy amounts? Run after the choice is made.
+
+    The generator gives every vendor in an account nearly the same price level. Here each vendor's
+    amounts are multiplied by one random factor (log-normal, sigma 1), which breaks that pattern but
+    keeps each vendor's own prices consistent.
+    """
+    names, code = np.unique(groups.to_numpy(), return_inverse=True)
+    factor = np.exp(np.random.default_rng(0).normal(0, 1, len(names)))[code]
+    spread = df.assign(**{AMOUNT: df[AMOUNT] * factor})
+    cases = [
+        ("Naive Bayes", df, CURRENT),
+        ("Selected", df, selected),
+        ("Selected, prices spread out by vendor", spread, selected),
+        ("Selected, amount not used", df, without_extras(selected)),
+    ]
+    rows = []
+    for name, data, recipe in cases:
+        with reuse_fits():
+            s = Study(data, groups)
+            new = ~s.seen_vendor(s.final)
+            rows.append(
+                {
+                    "name": name,
+                    "dev_mean": s.dev_mean(recipe),
+                    "final": float(s.hits(recipe, s.final).mean()),
+                    "final_new_vendors": float(s.hits(recipe, s.final)[new].mean()),
+                }
+            )
+    return rows
+
+
 def run(df: pd.DataFrame, groups: pd.Series, use_semantic: bool, grids_only: bool = False) -> dict:
     study = Study(df, groups)
     with reuse_fits(), threadpool_limits(1, user_api="blas"):  # one thread: same bytes every run
@@ -349,6 +393,8 @@ def run(df: pd.DataFrame, groups: pd.Series, use_semantic: bool, grids_only: boo
         out["monthly_refits"] = {
             named[r]: study.monthly_refits(r) for r in dict.fromkeys((CURRENT, selected))
         }
+    with threadpool_limits(1, user_api="blas"):
+        out["simulator_check"] = simulator_check(df, groups, selected)
     return out
 
 
@@ -357,6 +403,7 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=DEFAULT_PATH)
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument("--audit", type=Path, help="also refresh the study block in this file")
+    parser.add_argument("--readme", type=Path, help="also refresh the short block in this file")
     parser.add_argument("--skip-semantic", action="store_true", help="do not need the 90 MB model")
     parser.add_argument("--grids-only", action="store_true", help="stop before the finalists")
     args = parser.parse_args()
@@ -375,7 +422,9 @@ def main() -> None:
     if not args.grids_only:
         (args.out / "experiments.md").write_text(render(results))
         if args.audit:
-            update_audit(args.audit, results)
+            update(args.audit, summary(results))
+        if args.readme:
+            update(args.readme, brief(results))
         print(f"selected: {results['selected']['setting']}")
 
 

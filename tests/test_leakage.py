@@ -39,9 +39,12 @@ def test_labels_ids_and_dates_are_not_features():
 
 @pytest.mark.parametrize("name", MODELS)
 def test_models_work_when_given_only_feature_columns(name, halves):
-    """Any model that reached for the label, date or vendor id would raise a KeyError here."""
+    """Any model that reached for the label or vendor id would raise a KeyError here.
+
+    Training dates may set how much a training row counts. The date of a predicted row is hidden.
+    """
     train, test = halves
-    model = MODELS[name]().fit(train[FEATURE_COLUMNS], train[LABEL])
+    model = MODELS[name]().fit(train[[*FEATURE_COLUMNS, DATE]], train[LABEL])
     proba = model.predict_proba(test[FEATURE_COLUMNS])
     assert proba.shape == (len(test), len(model.classes_))
     np.testing.assert_allclose(proba.sum(axis=1), 1, atol=1e-5)

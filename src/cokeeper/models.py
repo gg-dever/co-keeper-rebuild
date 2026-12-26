@@ -7,7 +7,6 @@ with them off each model behaves exactly as it did before the study.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -18,9 +17,11 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import make_pipeline, make_union
 from xgboost import XGBClassifier
 
+from .base import AccountModel, spec
+from .combine import Ensemble, LookupHybrid
 from .features import ExtraFeatures
 from .normalize import normalize_text
-from .schema import AMOUNT, DATE, FEATURE_COLUMNS, MEMO, VENDOR
+from .schema import AMOUNT, MEMO, VENDOR
 from .semantic import embed
 from .vendors import VendorFeatures, VendorHistory, merchant_keys
 
@@ -30,79 +31,6 @@ def row_text(df: pd.DataFrame) -> list[str]:
         f"{normalize_text(v)} {normalize_text(m)}".strip()
         for v, m in zip(df[VENDOR], df[MEMO], strict=True)
     ]
-
-
-@dataclass(frozen=True)
-class Spec:
-    """A model class plus its options: callable like a factory, hashable and picklable."""
-
-    cls: type
-    options: tuple[tuple[str, object], ...] = ()
-
-    def __call__(self) -> AccountModel:
-        return self.cls(**dict(self.options))
-
-    def but(self, **changes) -> Spec:
-        return Spec(self.cls, tuple(sorted({**dict(self.options), **changes}.items())))
-
-    def __str__(self) -> str:
-        return f"{self.cls.__name__}({', '.join(f'{k}={_show(v)}' for k, v in self.options)})"
-
-
-def _show(value) -> str:
-    if isinstance(value, tuple):
-        return "[" + ", ".join(_show(v) for v in value) + "]"
-    return str(value)
-
-
-def spec(cls: type, **options) -> Spec:
-    return Spec(cls).but(**options)
-
-
-def recency_weights(dates: pd.Series, half_life: float) -> np.ndarray:
-    """Weight halves for every `half_life` years before the newest training row. Mean is 1."""
-    age = (dates.max() - dates).dt.days.to_numpy() / 365.25
-    weights = 0.5 ** (age / half_life)
-    return weights / weights.mean()
-
-
-def active_rows(dates: pd.Series, y: np.ndarray, days: int) -> np.ndarray:
-    """Rows whose account was still in use in the last `days` days of the training period."""
-    recent = (dates.max() - dates).dt.days.to_numpy() < days
-    return np.isin(y, np.unique(y[recent]))
-
-
-class AccountModel:
-    classes_: np.ndarray
-    half_life: float | None = None  # years; None weights every training row equally
-    retire_days: int | None = None  # forget accounts unused for this long; None keeps all
-    needs_date = False  # True if predictions read the transaction date
-    _weights: np.ndarray | None = None
-
-    def fit(self, df: pd.DataFrame, y: pd.Series) -> AccountModel:
-        labels = np.asarray(y, dtype=str)
-        if self.retire_days:
-            keep = active_rows(df[DATE], labels, self.retire_days)
-            df, labels = df[keep], labels[keep]
-        self.classes_, codes = np.unique(labels, return_inverse=True)
-        self._weights = recency_weights(df[DATE], self.half_life) if self.half_life else None
-        self._fit(df, codes)
-        self._weights = None
-        return self
-
-    @property
-    def columns(self) -> list[str]:
-        """What this model may read at prediction time."""
-        return [*FEATURE_COLUMNS, DATE] if self.needs_date else FEATURE_COLUMNS
-
-    def predict(self, df: pd.DataFrame) -> np.ndarray:
-        return self.classes_[self.predict_proba(df).argmax(axis=1)]
-
-    def _fit(self, df: pd.DataFrame, codes: np.ndarray) -> None:
-        raise NotImplementedError
-
-    def predict_proba(self, df: pd.DataFrame) -> np.ndarray:
-        raise NotImplementedError
 
 
 class MajorityClass(AccountModel):
@@ -238,6 +166,8 @@ class EmbeddingNeighbours(AccountModel):
 class BoostedTrees(AccountModel):
     """XGBoost on word TF-IDF, amount and (optionally) out-of-fold vendor history."""
 
+    slow = True
+
     def __init__(
         self,
         vendor_features: bool = True,
@@ -289,6 +219,18 @@ class BoostedTrees(AccountModel):
         return self.booster_.predict_proba(np.hstack(blocks).astype(np.float32))
 
 
+# Chosen by the accuracy study (AUDIT.md, sections A1 and A2). A test checks that this is the
+# exact setting recorded in results/experiments.json.
+_RECENT = {"half_life": 2, "retire_days": 365, "extra": ("amount",), "extra_weight": 0.5}
+BLEND = spec(
+    LookupHybrid,
+    base=spec(Ensemble, members=(spec(NaiveBayes, **_RECENT), spec(LogisticText, **_RECENT))),
+    min_rows=4,
+    min_share=0.7,
+    min_similarity=0.85,
+    history_half_life=1,
+)
+
 MODELS: dict[str, Callable[[], AccountModel]] = {
     "majority": MajorityClass,
     "vendor_lookup": RawVendorLookup,
@@ -297,4 +239,5 @@ MODELS: dict[str, Callable[[], AccountModel]] = {
     "logistic_regression": LogisticText,
     "xgboost_no_vendor": lambda: BoostedTrees(vendor_features=False),
     "xgboost": BoostedTrees,
+    "blend": BLEND,
 }
