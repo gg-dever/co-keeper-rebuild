@@ -28,14 +28,23 @@ class VendorHistory:
         self.min_similarity = min_similarity
         self.smoothing = smoothing
 
-    def fit(self, keys: np.ndarray, codes: np.ndarray, n_classes: int) -> VendorHistory:
-        self.prior_ = np.bincount(codes, minlength=n_classes) / len(codes)
+    def fit(
+        self,
+        keys: np.ndarray,
+        codes: np.ndarray,
+        n_classes: int,
+        weights: np.ndarray | None = None,
+    ) -> VendorHistory:
+        weights = np.ones(len(codes)) if weights is None else weights
+        self.prior_ = np.bincount(codes, weights, minlength=n_classes) / weights.sum()
         known = sorted({k for k in keys if k})
         self.index_ = {k: i for i, k in enumerate(known)}
         self.counts_ = np.zeros((len(known), n_classes))
-        for key, code in zip(keys, codes, strict=True):
+        self.rows_ = np.zeros(len(known), dtype=int)  # history size, whatever the weights
+        for key, code, weight in zip(keys, codes, weights, strict=True):
             if key:
-                self.counts_[self.index_[key], code] += 1
+                self.counts_[self.index_[key], code] += weight
+                self.rows_[self.index_[key]] += 1
         self.vectorizer_ = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))
         self.matrix_ = self.vectorizer_.fit_transform(known)
         return self
@@ -79,14 +88,23 @@ class VendorFeatures:
         mix, similarity, support = history.account_mix(keys)
         return np.column_stack([mix, similarity, np.log1p(support)])
 
-    def fit_transform(self, df: pd.DataFrame, codes: np.ndarray, n_classes: int) -> np.ndarray:
+    def fit_transform(
+        self,
+        df: pd.DataFrame,
+        codes: np.ndarray,
+        n_classes: int,
+        weights: np.ndarray | None = None,
+    ) -> np.ndarray:
         keys = merchant_keys(df)
+        weights = np.ones(len(codes)) if weights is None else weights
         out = np.empty((len(df), n_classes + 2))
         folds = KFold(self.n_folds, shuffle=True, random_state=self.seed)
         for fit_rows, encode_rows in folds.split(keys):
-            history = VendorHistory().fit(keys[fit_rows], codes[fit_rows], n_classes)
+            history = VendorHistory().fit(
+                keys[fit_rows], codes[fit_rows], n_classes, weights[fit_rows]
+            )
             out[encode_rows] = self._encode(history, keys[encode_rows])
-        self.history_ = VendorHistory().fit(keys, codes, n_classes)
+        self.history_ = VendorHistory().fit(keys, codes, n_classes, weights)
         return out
 
     def transform(self, df: pd.DataFrame) -> np.ndarray:

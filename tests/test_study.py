@@ -1,0 +1,251 @@
+"""The accuracy study: new features stay on the training side and the rule is applied as written."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from cokeeper import semantic, study
+from cokeeper.calibrate import CalibratedModel
+from cokeeper.combine import Ensemble, LookupHybrid
+from cokeeper.features import ExtraFeatures
+from cokeeper.models import (
+    BoostedTrees,
+    EmbeddingNeighbours,
+    LogisticEmbedding,
+    LogisticText,
+    NaiveBayes,
+    active_rows,
+    recency_weights,
+    row_text,
+    spec,
+)
+from cokeeper.schema import AMOUNT, DATE, FEATURE_COLUMNS, LABEL, MEMO, VENDOR
+
+ALL = ("amount", "day", "recurrence")
+NB = spec(NaiveBayes)
+NB_FULL = NB.but(half_life=1, retire_days=365, extra=ALL)
+RECIPES = {
+    "nb_full": NB_FULL,
+    "lr_full": spec(LogisticText, half_life=1, retire_days=365, extra=ALL),
+    "xgb_full": spec(BoostedTrees, half_life=1, retire_days=365, extra=("day", "recurrence")),
+    "hybrid": spec(LookupHybrid, base=NB_FULL, history_half_life=1),
+    "average": spec(Ensemble, members=(NB_FULL, spec(LogisticText))),
+    "stack": spec(Ensemble, members=(NB_FULL, spec(LogisticText)), stack=True),
+}
+SEMANTIC = {
+    "embedding_lr": spec(LogisticEmbedding),
+    "neighbours": spec(EmbeddingNeighbours, k=5),
+    "text_and_embedding": spec(LogisticText, embedding_weight=1.0),
+}
+needs_embeddings = pytest.mark.skipif(
+    not semantic.available(), reason="embedding model not downloaded (run `make semantic`)"
+)
+EVERY = [
+    *(pytest.param(r, id=n) for n, r in RECIPES.items()),
+    *(pytest.param(r, id=n, marks=needs_embeddings) for n, r in SEMANTIC.items()),
+]
+
+
+def ledger_of(rows):
+    df = pd.DataFrame(rows, columns=[DATE, VENDOR, AMOUNT])
+    return df.assign(**{DATE: pd.to_datetime(df[DATE]), MEMO: ""})
+
+
+# --- leakage ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("recipe", EVERY)
+def test_predictions_use_declared_columns_and_not_other_test_rows(recipe, halves):
+    train, test = halves
+    model = recipe().fit(train, train[LABEL])
+    assert set(model.columns) <= {*FEATURE_COLUMNS, DATE}
+    visible = test[model.columns]
+    batch = model.predict_proba(visible)
+    np.testing.assert_allclose(batch.sum(axis=1), 1, atol=1e-5)
+    single = np.vstack([model.predict_proba(visible.iloc[[i]]) for i in range(5)])
+    np.testing.assert_allclose(batch[:5], single, atol=1e-6)
+
+
+@pytest.mark.parametrize("recipe", [r for r in RECIPES.values()], ids=list(RECIPES))
+def test_the_date_is_only_visible_to_models_that_declare_it(recipe, halves):
+    train, test = halves
+    model = recipe().fit(train, train[LABEL])
+    if model.needs_date:
+        with pytest.raises(KeyError):
+            model.predict_proba(test[FEATURE_COLUMNS])
+    else:
+        model.predict_proba(test[FEATURE_COLUMNS])
+
+
+def test_recurrence_ignores_the_same_day_and_the_future(halves):
+    """Adding or changing later training rows must not move an earlier row's features."""
+    train, _ = halves
+    cut = train[DATE].sort_values().iloc[len(train) // 2]
+    early = train[train[DATE] <= cut]
+    past_only = train[train[DATE] < cut]
+
+    def recurrence(history, rows):
+        features = ExtraFeatures(("recurrence",))
+        features._learn_history(history)
+        return features.recurrence(rows)
+
+    np.testing.assert_array_equal(recurrence(train, early), recurrence(early, early))
+    today = train[train[DATE] == cut]
+    np.testing.assert_array_equal(recurrence(train, today), recurrence(past_only, today))
+    assert recurrence(train, early)[:, 0].max() > 3  # otherwise this test proves nothing
+
+
+def test_recurrence_history_holds_training_rows_only(halves):
+    train, test = halves
+    model = NB_FULL().fit(train, train[LABEL])
+    n_history = sum(len(days) for days, _ in model.extra_.history_.values())
+    active = active_rows(train[DATE], train[LABEL].to_numpy(), 365)
+    before = n_history
+    model.predict_proba(test)
+    after = sum(len(days) for days, _ in model.extra_.history_.values())
+    assert before == after <= active.sum()
+
+
+def test_recurrence_finds_a_monthly_vendor():
+    monthly = [(f"2021-{m:02d}-05", "Tarnova Cloud", -20) for m in range(1, 13)]
+    irregular = [(d, "Pellwick", -20) for d in ("2021-01-01", "2021-01-19", "2021-05-06")]
+    irregular += [(d, "Pellwick", -20) for d in ("2021-07-22", "2021-11-08")]
+    history = ledger_of(monthly + irregular)
+    features = ExtraFeatures(("recurrence",))
+    features.fit_transform(history)
+    new = ledger_of(
+        [("2022-01-05", "Tarnova Cloud", -21), ("2022-01-05", "Pellwick", -90)]
+        + [("2022-01-05", "Nobody", -5), ("2021-01-05", "Tarnova Cloud", -20)]
+    )
+    assert features.tokens(new) == [
+        "recurs_monthly steady_True",
+        "recurs_irregular steady_False",
+        "seen_never",
+        "seen_never",  # its only same-day row is not strictly earlier
+    ]
+
+
+def test_extra_vocabulary_comes_from_training_rows_only(halves):
+    train, test = halves
+    model = NB.but(extra=("amount",))().fit(train, train[LABEL])
+    odd = test.assign(**{AMOUNT: 9e8})
+    token = "size_in_27"  # noqa: S105
+    assert token in " ".join(model.extra_.tokens(odd))
+    assert token not in model.extra_.vectorizer_.vocabulary_
+
+
+def test_hybrid_history_and_stack_weights_never_see_test_rows(halves):
+    train, test = halves
+    hybrid = RECIPES["hybrid"]().fit(train, train[LABEL])
+    assert hybrid.history_.rows_.sum() <= len(train)
+
+    fitted_on = []
+
+    class Spy(NaiveBayes):
+        def _fit(self, df, codes):
+            fitted_on.append(df)
+            super()._fit(df, codes)
+
+    Ensemble((spec(Spy), spec(Spy)), stack=True).fit(train, train[LABEL])
+    probes, refits = fitted_on[:2], fitted_on[2:]
+    assert all(len(p) == int(len(train) * 0.8) for p in probes)
+    assert probes[0][DATE].max() <= train.drop(probes[0].index)[DATE].min()
+    assert all(len(r) == len(train) for r in refits)
+    assert not any(set(f.index) & set(test.index) for f in fitted_on)
+
+
+@needs_embeddings
+def test_embeddings_are_fixed_and_independent_of_the_batch(halves):
+    train, test = halves
+    texts = row_text(test)[:20]
+    before = semantic.embed(texts).copy()
+    LogisticEmbedding().fit(train, train[LABEL])
+    semantic._VECTORS.clear()
+    alone = np.vstack([semantic.embed([t]) for t in reversed(texts)])[::-1]
+    np.testing.assert_array_equal(before, alone)
+
+
+def test_missing_embedding_model_is_an_error_and_never_a_download(monkeypatch, tmp_path):
+    monkeypatch.setattr(semantic, "CACHE", tmp_path)
+    monkeypatch.setattr(semantic, "_VECTORS", {})
+    monkeypatch.setattr(semantic.urllib.request, "urlopen", lambda *a, **k: pytest.fail("network"))
+    semantic._runtime.cache_clear()
+    with pytest.raises(semantic.SemanticModelMissing):
+        semantic.embed(["tarnova fuel"])
+    semantic._runtime.cache_clear()
+
+
+# --- options ---------------------------------------------------------------------------------
+
+
+def test_recency_weights_halve_and_average_one():
+    dates = pd.Series(pd.to_datetime(["2020-01-01", "2021-01-01", "2022-01-01"]))
+    w = recency_weights(dates, half_life=1)
+    assert w.mean() == pytest.approx(1)
+    assert w[1] / w[2] == pytest.approx(0.5, abs=0.01)
+
+
+def test_accounts_out_of_use_are_retired():
+    dates = pd.Series(pd.to_datetime(["2020-01-01", "2021-12-01", "2022-01-01"]))
+    assert list(active_rows(dates, np.array(["old", "new", "new"]), 365)) == [False, True, True]
+
+
+def test_hybrid_uses_the_lookup_only_when_history_is_long_and_consistent():
+    rows = [("2021-01-01", "Tarnova Cafe", -5)] * 3 + [("2021-01-01", "Pellwick Fuel", -5)] * 4
+    df = ledger_of([*rows, ("2021-01-01", "Quilliva", -5)])
+    y = pd.Series(["a", "a", "a", "a", "a", "b", "b", "b"])
+    model = LookupHybrid(NB, min_rows=2, min_share=0.9).fit(df, y)
+    asked = ledger_of(
+        [("2022-01-01", v, -5) for v in ("Tarnova Cafe", "Pellwick Fuel", "Quilliva", "Zzz")]
+    )
+    assert list(model.uses_lookup(asked)) == [True, False, False, False]
+    base = NB().fit(df, y)
+    np.testing.assert_allclose(model.predict_proba(asked)[1:], base.predict_proba(asked)[1:])
+
+
+def test_calibration_accepts_every_new_recipe(halves):
+    train, test = halves
+    model = CalibratedModel(RECIPES["hybrid"]).fit(train, train[LABEL])
+    confidence = model.confidence(model.predict_proba(test))
+    assert ((confidence >= 0) & (confidence <= 1)).all()
+
+
+# --- the rule --------------------------------------------------------------------------------
+
+
+def candidate(name, mean, level, low=0.01):
+    return {"name": name, "mean": mean, "gain": mean - 0.70, "level": level, "low": low}
+
+
+def pick(*candidates):
+    chosen = study.choose(list(candidates), lambda c: [c["low"], 1.0])
+    return chosen and chosen["name"]
+
+
+def test_rule_keeps_the_current_model_unless_the_gain_is_large_and_clear():
+    assert pick(candidate("small", 0.709, 1)) is None
+    assert pick(candidate("noisy", 0.75, 1, low=-0.001)) is None
+    assert pick(candidate("good", 0.72, 5)) == "good"
+
+
+def test_rule_prefers_the_simpler_of_close_candidates():
+    leader = candidate("leader", 0.760, 5)
+    assert pick(leader, candidate("close", 0.756, 3)) == "close"
+    assert pick(leader, candidate("far", 0.754, 1)) == "leader"
+    assert pick(leader, candidate("close", 0.756, 3), candidate("close2", 0.757, 3)) == "close2"
+
+
+def test_exploration_never_scores_the_final_year(ledger, monkeypatch):
+    s = study.Study(ledger, ledger["vendor_id"])
+    monkeypatch.setattr(study, "BASES", {"Naive Bayes": study.NB})
+    s.tune("x", study.feature_grid(study.NB)[:2])
+    assert s.folds[s.final][0] == "2025"
+    assert {i for _, i in s._predicted} == set(s.dev)
+    assert all(len(row["years"]) == 3 for row in s.grid_rows)
+
+
+def test_lowest_threshold_reaches_the_target_and_never_splits_ties():
+    conf = np.array([0.9, 0.8, 0.8, 0.7])
+    assert study.lowest_threshold(conf, np.array([True, True, False, False]), 0.95) == 0.9
+    assert study.lowest_threshold(conf, np.array([True, True, True, False]), 0.95) == 0.8
+    assert study.lowest_threshold(conf, np.zeros(4, bool), 0.95) is None

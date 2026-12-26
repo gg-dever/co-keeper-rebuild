@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: setup data eval train test lint serve demo
+.PHONY: setup data semantic eval study train test lint serve demo
 
 setup:
 	python3.12 -m venv .venv
@@ -12,6 +12,13 @@ data:
 
 eval: data
 	$(PY) -m cokeeper.evaluate --readme README.md
+
+# downloads the pinned 90 MB sentence-embedding model once; only the study needs it
+semantic:
+	$(PY) -m cokeeper.semantic
+
+study: data
+	$(PY) -m cokeeper.study --audit AUDIT.md
 
 train:
 	$(PY) -m cokeeper.train

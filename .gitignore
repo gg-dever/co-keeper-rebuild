@@ -20,3 +20,5 @@ data/*
 !data/synthetic_ledger.csv
 *.xlsx
 private/
+# downloaded embedding model and cached vectors
+.cache/
