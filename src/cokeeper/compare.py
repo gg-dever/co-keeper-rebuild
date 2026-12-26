@@ -6,7 +6,10 @@ import json
 import sys
 from pathlib import Path
 
-TOLERANCE = 0.01  # tree models can differ slightly between CPU types
+TOLERANCE = 0.01
+# XGBoost (a comparison model, not the final one) differs by up to ~1.5 points between
+# Apple Silicon and GitHub's Linux runners; every other model reproduces within 0.01.
+TREE_TOLERANCE = 0.02
 
 
 def differences(a, b, where: str = "") -> list[str]:
@@ -16,7 +19,8 @@ def differences(a, b, where: str = "") -> list[str]:
         pairs = enumerate(zip(a, b, strict=True))
         return [d for i, (x, y) in pairs for d in differences(x, y, f"{where}/{i}")]
     if isinstance(a, float) and isinstance(b, float):
-        return [] if abs(a - b) <= TOLERANCE else [f"{where}: {a:.4f} vs {b:.4f}"]
+        tol = TREE_TOLERANCE if "xgboost" in where else TOLERANCE
+        return [] if abs(a - b) <= tol else [f"{where}: {a:.4f} vs {b:.4f}"]
     return [] if a == b else [f"{where}: {a} vs {b}"]
 
 
