@@ -506,3 +506,59 @@ settings of the study (named BoostedTrees there; gaps of up to 1.2 points). The
 check now allows 0.02 for XGBoost only and keeps 0.01 for everything else. The committed results are
 the Apple Silicon ones; XGBoost figures should be read as accurate to about ±1.5 points across machines.
 
+
+## A9. Private-data check on a second business (28 Dec 2026), not reproducible from this repo
+
+The same models were run once on the ledger of a second, unrelated small business, exported from Xero.
+Only totals are recorded here, and nothing from that ledger is in this repo. The model code and settings
+are the repo's own, and nothing was tuned on this data.
+
+- *Rows.* Categorization lines only (Revenue and Expense accounts), with a gross amount above zero, a
+  payee or memo, and an account with at least 5 rows. That leaves 2,924 rows and 34 accounts.
+- *Split.* Train on 2024 (1,323 rows), test on 2025 (1,601 rows). There is only one training year, unlike
+  the first ledger.
+- *What was new in 2025.* 2.8% of rows use an account not seen in 2024, and 18.0% come from vendors not
+  seen in 2024 ("new" below).
+
+**Second business, 2025** (1,601 rows, aggregates only, whole merchants resampled):
+
+| Model | Accuracy (95% CI) | New vendors | Known vendors |
+|---|---|---|---|
+| Majority class | 24.7% (9.9 to 40.8) | 5.2% | 29.0% |
+| Vendor lookup, exact payee | 76.6% (65.5 to 84.8) | 5.2% | 92.3% |
+| Vendor lookup, normalized + fuzzy | 78.2% (66.4 to 85.8) | 13.2% | 92.5% |
+| Naive Bayes | 86.3% (78.7 to 91.3) | 50.3% | 94.1% |
+| Logistic regression | 85.9% (78.1 to 91.2) | 47.6% | 94.3% |
+| Naive Bayes, combined (final) | 87.7% (80.6 to 92.5) | 54.9% | 94.9% |
+
+The final model gains 9.5 points over the normalized + fuzzy lookup (+5.3 to +15.9) and 1.4 points over
+plain Naive Bayes (+0.3 to +3.1).
+
+**Both private ledgers, 2025.** The first ledger's figures come from the earlier private tables and A4 and
+A5. Intervals are given where one was recorded. Green means calibrated confidence of at least 0.90.
+
+| 2025 | First ledger | Second business |
+|---|---|---|
+| Training years | All earlier years | 2024 only |
+| Test rows | 942 | 1,601 |
+| Rows from new vendors | 15.9% | 18.0% |
+| Final model, accuracy | 91.3% (86.7 to 94.3) | 87.7% (80.6 to 92.5) |
+| Normalized + fuzzy lookup, accuracy | 83.9% | 78.2% (66.4 to 85.8) |
+| Gain over that lookup, points | +7.4 | +9.5 (+5.3 to +15.9) |
+| Final model, new vendors | 68.0% | 54.9% |
+| Final model, green share | 76.5% (67.2 to 83.9) | 73.3% |
+| Final model, green accuracy | 99.3% (98.4 to 99.9) | 97.9% |
+
+- **The gain over the lookup holds.** It is larger here, +9.5 points against +7.4, but the first ledger's
+  figure lies inside this one's interval, so the two are not clearly different.
+- **Accuracy is a little lower,** 87.7% against 91.3%, with one training year instead of several. The
+  businesses differ in other ways too, so this does not show that the shorter history is the cause.
+- **New vendors are the main source of value.** The final model gets 54.9% of them right and the lookup
+  13.2%. On known vendors the gap is only 94.9% against 92.5%. Even so, nearly half of new-vendor rows are
+  still wrong.
+- **Green rows were less reliable than on the first ledger:** 97.9% right against 99.3%. That is still above
+  the 0.90 target.
+- **This is a confirmation, not a selection input.** It was run after the final model was chosen, and it
+  changed nothing.
+- **It is a modest sample.** This is one business and one test year, and the intervals are wide. Few accounts
+  were new in 2025, so it does not test the kind of restructure that broke 2022 on the first ledger.

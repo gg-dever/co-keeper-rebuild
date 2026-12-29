@@ -19,6 +19,9 @@
   vendor lookup table gets 59.7%. Green suggestions covered 52.5% of rows and were right 96.3% of the time.
 - **The main lesson.** The same model scores 84.8% on a random split, the usual test. That number
   flatters it, because next year brings new vendors and new accounts.
+- **On real books.** Two private ledgers from unrelated small businesses were also checked. On 2025 the
+  model beat the vendor lookup by 7.4 points on the first and 9.5 on the second. Only totals are
+  published, and you cannot reproduce them from this repo.
 - **The catch.** The data is synthetic, and simpler than real books. The model was also chosen after
   its 2025 score was known. The one picked by the rule written in advance scores 79.5%.
 
@@ -110,9 +113,13 @@ and [`AUDIT.md`](AUDIT.md), section A1.
   vendor lookup. It scores 79.5% on 2025. The final model is a simpler candidate from the same study.
   It scores 80.3%, which is a tie. That 80.3% is not a pre-registered result.
 - **Why it was changed.** Two replica runs of the study and a three-way cross-review all recommended the
-  simpler model. It is one Naive Bayes instead of two models and a lookup. On a private real ledger the
+  simpler model. It is one Naive Bayes instead of two models and a lookup. On the first private ledger the
   blend had no usable threshold for automatic posting, and this model did. Details, including the case
   against: [`AUDIT.md`](AUDIT.md), section A5.
+- **The gain over a lookup table also shows up on two private real ledgers.** On 2025 the final model got
+  91.3% on the first, against 83.9% for the matched lookup, and 87.7% on the second, against 78.2%. The
+  second was run after the model was chosen, with one training year. Neither is reproducible from this
+  repo: see [`AUDIT.md`](AUDIT.md), sections A4, A5 and A9.
 - **Two simple changes did the work:** telling Naive Bayes the rough size and direction of the amount,
   and counting recent years more.
 - **Part of the gain comes from the simulator.** Without the amount, the final model scores 75.8% on
@@ -121,7 +128,7 @@ and [`AUDIT.md`](AUDIT.md), section A1.
   used.**
 - **Strict automatic posting is still limited.** At the threshold set for 95% accuracy, the final model
   covers 18.1% of 2025 (95% CI 13.4 to 23.0), against 13.3% for plain Naive Bayes. That threshold is
-  fragile, and on the private ledger the difference went the other way, so do not rank models by it.
+  fragile, and on the first private ledger the difference went the other way, so do not rank models by it.
 - **Green rows are not guaranteed.** The 0.90 target was missed in 2023, the year the
   software account was split in two. Calibration also made the confidence error slightly worse in the
   other three years.
