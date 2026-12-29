@@ -40,6 +40,21 @@ export interface Measured {
   value: number;
   ci: Interval | null;
 }
+export interface PrivateLedger {
+  training: string;
+  rows: number;
+  newVendorShare: number;
+  final: Measured;
+  lookup: Measured;
+  gain: Measured;
+  newVendors: number;
+  greenShare: Measured;
+  greenAccuracy: Measured;
+}
+interface VendorSplit {
+  newVendors: number;
+  knownVendors: number;
+}
 interface SiteData {
   data: { rows: number; accounts: number; vendors: number };
   thresholds: { green: number; yellow: number };
@@ -85,6 +100,12 @@ interface SiteData {
     accounts: number;
     lastRows: number;
     newAccounts2022: number;
+    both: {
+      first: PrivateLedger;
+      second: PrivateLedger;
+      secondFinal: VendorSplit;
+      secondLookup: VendorSplit;
+    };
     years: string[];
     byYear: { name: string; values: number[]; final?: boolean }[];
     last: {

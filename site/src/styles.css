@@ -373,6 +373,15 @@ tbody th {
 tbody tr:last-child > * {
   border-bottom: 0;
 }
+/* two ledgers side by side: wrap on phones so both columns stay in view */
+@media (max-width: 600px) {
+  .compare td {
+    white-space: normal;
+  }
+  .compare tbody th {
+    min-width: 0;
+  }
+}
 .table-toggle {
   margin-top: 18px;
 }

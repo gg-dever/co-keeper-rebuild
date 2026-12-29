@@ -44,6 +44,62 @@ describe("displayed numbers", () => {
     for (const cell of cells) expect(html).toContain(cell);
   });
 
+  describe("the two private ledgers", () => {
+    const audit = text("../../AUDIT.md");
+    const cells = (line: string) => line.split("|").slice(1, -1).map((c) => c.trim());
+    const tableAfter = (marker: string) => {
+      const [, block] = audit.split(marker)[1]!.split("\n\n");
+      return block!.trim().split("\n").filter((l) => !l.startsWith("|---")).map(cells);
+    };
+    const both = tableAfter("**Both private ledgers, 2025.**");
+    const second = tableAfter("**Second business, 2025**");
+    const row = (rows: string[][], name: string) => rows.find((r) => r[0] === name)!;
+    const section = html.split('id="real-data"')[1]!.split("</section>")[0]!;
+
+    it("the comparison on the page is the AUDIT.md table, cell for cell", () => {
+      const shown = [...section.split("</table>")[0]!.matchAll(/<tr>(.*?)<\/tr>/g)].map((tr) =>
+        [...tr[1]!.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map((c) => c[1]!).slice(1),
+      );
+      expect(shown).toHaveLength(10);
+      expect(shown).toEqual(both.map((r) => r.slice(1)));
+    });
+
+    it("the comparison repeats the tables it was drawn from", () => {
+      const compared = (name: string) => row(both, name).slice(1);
+      const final = row(second, "Naive Bayes, combined (final)");
+      const lookup = row(second, "Vendor lookup, normalized + fuzzy");
+      const detail = cells(audit.split("**Private 2025, same filter as A4**")[1]!.match(/\| Naive Bayes, combined \(final\) \|.*/)![0]);
+      const finalist = cells(audit.split("## A4. ")[1]!.match(/\| Naive Bayes, combined \|.*/)![0]);
+      const firstLookup = cells(audit.match(/\| Vendor lookup, normalized \+ fuzzy \(rebuild\) \|.*/)![0]);
+      expect(compared("Final model, accuracy")).toEqual([detail[1], final[1]]);
+      expect(compared("Normalized + fuzzy lookup, accuracy")).toEqual([firstLookup[4], lookup[1]]);
+      expect(compared("Final model, new vendors")).toEqual([finalist[6], final[2]]);
+      expect(compared("Final model, green share")[0]).toBe(detail[2]);
+      expect(compared("Final model, green accuracy")[0]).toBe(detail[3]);
+      const [accuracy, baseline] = [compared("Final model, accuracy"), compared("Normalized + fuzzy lookup, accuracy")];
+      compared("Gain over that lookup, points").forEach((g, i) => {
+        expect(parseFloat(g)).toBeCloseTo(parseFloat(accuracy[i]!) - parseFloat(baseline[i]!), 5);
+      });
+    });
+
+    it("the new and known vendor figures in the text match", () => {
+      const bullet = section.match(/New vendors are where.*?<\/li>/)![0];
+      const final = row(second, "Naive Bayes, combined (final)");
+      const lookup = row(second, "Vendor lookup, normalized + fuzzy");
+      expect(bullet.match(/[\d.]+%/g)).toEqual([final[2], lookup[2], final[3], lookup[3]]);
+    });
+
+    it("the README quotes the same figures", () => {
+      const readme = text("../../README.md").replace(/\s+/g, " ");
+      const values = (name: string) => row(both, name).slice(1).map((c) => c.split(" ")[0]!.replace("+", ""));
+      const [a, b] = values("Gain over that lookup, points");
+      expect(readme).toContain(`by ${a} points on the first and ${b} on the second`);
+      const [f1, f2] = values("Final model, accuracy");
+      const [l1, l2] = values("Normalized + fuzzy lookup, accuracy");
+      expect(readme).toContain(`${f1} on the first, against ${l1} for the matched lookup, and ${f2} on the second, against ${l2}`);
+    });
+  });
+
   it("no percentage is typed into a component", () => {
     const root = new URL("../src/", import.meta.url);
     const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"));

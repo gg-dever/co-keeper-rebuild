@@ -123,6 +123,42 @@ function interval(text) {
   return { value: m[1] / 100, ci: m[2] ? [m[2] / 100, m[3] / 100] : null };
 }
 
+/** "+9.5 (+5.3 to +15.9)" -> { value, ci } as fractions */
+function gain(text) {
+  const m = need(text.match(/^([+-][\d.]+)(?: \(([+-][\d.]+) to ([+-][\d.]+)\))?$/), `gain in "${text}"`);
+  return { value: m[1] / 100, ci: m[2] ? [m[2] / 100, m[3] / 100] : null };
+}
+
+/** Section A9: the second business, and the table that sets it beside the first ledger. */
+function fromSecondCheck(markdown) {
+  const models = table(markdown, "**Second business, 2025**", "Model");
+  const both = table(markdown, "**Both private ledgers, 2025.**", "2025");
+  const model = (name) => {
+    const row = need(models.find((r) => r.Model === name), `${name} in A9`);
+    return { newVendors: interval(row["New vendors"]).value, knownVendors: interval(row["Known vendors"]).value };
+  };
+  const ledger = (column) => {
+    const cell = (label) => need(both.find((r) => r["2025"] === label)?.[column], `${label}, ${column}`);
+    return {
+      training: cell("Training years"),
+      rows: Number(cell("Test rows").replaceAll(",", "")),
+      newVendorShare: interval(cell("Rows from new vendors")).value,
+      final: interval(cell("Final model, accuracy")),
+      lookup: interval(cell("Normalized + fuzzy lookup, accuracy")),
+      gain: gain(cell("Gain over that lookup, points")),
+      newVendors: interval(cell("Final model, new vendors")).value,
+      greenShare: interval(cell("Final model, green share")),
+      greenAccuracy: interval(cell("Final model, green accuracy")),
+    };
+  };
+  return {
+    first: ledger("First ledger"),
+    second: ledger("Second business"),
+    secondFinal: model("Naive Bayes, combined (final)"),
+    secondLookup: model("Vendor lookup, normalized + fuzzy"),
+  };
+}
+
 function fromAudit(markdown) {
   const flat = markdown.replace(/\s+/g, " ");
   const find = (pattern, what) => need(flat.match(pattern), what).slice(1);
@@ -150,6 +186,7 @@ function fromAudit(markdown) {
     accounts: number(accounts),
     lastRows: number(lastRows),
     newAccounts2022: newAccounts / 100,
+    both: fromSecondCheck(markdown),
     years,
     byYear: [
       { name: "Vendor lookup, matched names", values: pick(lookup, "Model", "Vendor lookup, normalized + fuzzy (rebuild)") },
