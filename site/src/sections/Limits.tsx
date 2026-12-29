@@ -10,12 +10,12 @@ export function Limits() {
         <Card title="Limitations">
           <ul>
             <li>The data is simulated, and kind to models that read words and amounts.</li>
-            <li>It is one fictional company. Nothing here shows that a model transfers between companies.</li>
+            <li>The public data is one fictional company. The two real-ledger checks are private and cover only two businesses.</li>
             <li>It cannot predict an account it was never trained on.</li>
             <li>Confidence assumes next year resembles this one. When it does not, green rows get less reliable.</li>
             <li>
-              There is no live accounting integration, no login, and no learning from corrections. The Docker
-              image has not been built.
+              There is no live accounting integration, no login, and no learning from corrections. The API
+              runs locally in Docker and has no authentication.
             </li>
           </ul>
         </Card>
